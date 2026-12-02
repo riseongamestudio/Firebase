@@ -6,6 +6,8 @@ Mọi thay đổi đáng kể của `com.riseon.firebase.remoteconfig` được 
 
 ## [Unreleased]
 
+## [4.0.0] - 2026-12-03
+
 ### Đồng bộ chung
 
 - Người dùng mở tài liệu package anh em qua liên kết GitHub đầy đủ khi đọc README trong tarball cài độc lập.
