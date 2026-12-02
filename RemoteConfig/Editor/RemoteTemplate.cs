@@ -28,9 +28,12 @@ namespace RiseOn.Firebase.RemoteConfig.Editor {
             ConditionalValues = json.TryGetValue("conditionalValues", out var conditional) && conditional is Dictionary<string, object> conditions
                 ? conditions.Values.Select(Value).ToArray()
                 : new string[0];
+
+            static string Value(object json) {
+                return json is Dictionary<string, object> value && value.TryGetValue("value", out var text) ? (string)text : null;
+            }
         }
 
-        private static string Value(object json) => json is Dictionary<string, object> value && value.TryGetValue("value", out var text) ? (string)text : null;
     }
 
     /// <summary>
@@ -69,7 +72,8 @@ namespace RiseOn.Firebase.RemoteConfig.Editor {
         /// Writes the local parameter's type, default, description and group, keeping its conditional values; a console that serves the in-app default keeps doing so.
         /// </summary>
         public void Set(RemoteParameter parameter) {
-            var existing = Detach(parameter.Key) ?? new Dictionary<string, object>();
+            var target = string.IsNullOrEmpty(parameter.Group) ? TopLevel(true) : GroupParameters(Group(this, parameter.Group), true);
+            var existing = target.TryGetValue(parameter.Key, out var same) ? (Dictionary<string, object>)same : Detach(parameter.Key) ?? new Dictionary<string, object>();
             existing["valueType"] = RemoteParameterRules.ConsoleType(parameter.Type);
 
             if (!(existing.TryGetValue("defaultValue", out var current) && current is Dictionary<string, object> value && value.ContainsKey("useInAppDefault"))) {
@@ -79,12 +83,26 @@ namespace RiseOn.Firebase.RemoteConfig.Editor {
             if (string.IsNullOrEmpty(parameter.Description)) existing.Remove("description");
             else existing["description"] = parameter.Description;
 
-            var target = string.IsNullOrEmpty(parameter.Group) ? TopLevel(true) : GroupParameters(Group(parameter.Group), true);
             target[parameter.Key] = existing;
+
+            static Dictionary<string, object> Group(RemoteTemplate context, string name) {
+                return Child(Child(context.json, GroupsKey, true), name, true);
+            }
+        }
+
+        public RemoteTemplate Copy() {
+            return new RemoteTemplate((Dictionary<string, object>)Json.Deserialize(Json.Serialize(json)), ETag);
         }
 
         public void Remove(string key) {
             Detach(key);
+        }
+
+        /// <summary>Removes groups left empty after the entire push batch.</summary>
+        public void RemoveEmptyGroups() {
+            foreach (var (group, groupJson) in Groups().ToArray()) {
+                if (GroupParameters(groupJson, false)?.Count == 0) ((Dictionary<string, object>)json[GroupsKey]).Remove(group);
+            }
         }
 
         /// <summary>The body to publish: the template without its output-only version.</summary>
@@ -102,7 +120,7 @@ namespace RiseOn.Firebase.RemoteConfig.Editor {
             return Json.Serialize(body);
         }
 
-        // Takes the parameter out of wherever it is, dropping a group it leaves empty.
+        // Keeps group metadata until every change in the batch has been applied.
         private Dictionary<string, object> Detach(string key) {
             var topLevel = TopLevel(false);
             if (topLevel != null && topLevel.TryGetValue(key, out var found)) {
@@ -110,12 +128,11 @@ namespace RiseOn.Firebase.RemoteConfig.Editor {
                 return found as Dictionary<string, object>;
             }
 
-            foreach (var (group, groupJson) in Groups().ToArray()) {
+            foreach (var (_, groupJson) in Groups()) {
                 var parameters = GroupParameters(groupJson, false);
                 if (parameters == null || !parameters.TryGetValue(key, out found)) continue;
 
                 parameters.Remove(key);
-                if (parameters.Count == 0) ((Dictionary<string, object>)json[GroupsKey]).Remove(group);
                 return found as Dictionary<string, object>;
             }
 
@@ -128,8 +145,6 @@ namespace RiseOn.Firebase.RemoteConfig.Editor {
             var groups = Child(json, GroupsKey, false);
             return groups == null ? Enumerable.Empty<(string, Dictionary<string, object>)>() : Entries(groups);
         }
-
-        private Dictionary<string, object> Group(string name) => Child(Child(json, GroupsKey, true), name, true);
 
         private static Dictionary<string, object> GroupParameters(Dictionary<string, object> group, bool create) => Child(group, ParametersKey, create);
 

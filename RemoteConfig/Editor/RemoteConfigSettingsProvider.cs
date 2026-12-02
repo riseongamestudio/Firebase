@@ -20,6 +20,9 @@ namespace RiseOn.Firebase.RemoteConfig.Editor {
         // A recompile closes the page as the domain unloads: a write then would land after the compile and wait,
         // unseen, for the next one. The page comes back after the reload and still says the file waits.
         private static bool reloading;
+        private static CodeRename.Plan keyPlan;
+        private static CodeRename.Plan valuesPlan;
+        private static string renameRevision;
 
         [InitializeOnLoadMethod]
         private static void WatchReload() {
@@ -53,6 +56,18 @@ namespace RiseOn.Firebase.RemoteConfig.Editor {
                 }
               , keywords = new[] { "remote config", "firebase", "parameter", "fetch", "live", "realtime" }
             };
+
+            // Discard needs what the file last matched; without it the choice is to apply now or leave the file waiting, with builds stopped.
+            static void AskOnLeave(FirebaseRemoteConfigSettings settings) {
+                const string message = "The parameters changed since RemoteKeys was last written.";
+                var revert = RemoteKeysFile.RevertProblem();
+                if (revert == null) {
+                    if (EditorUtility.DisplayDialog("Remote Config", message, "Apply", "Discard")) RemoteKeysFile.Sync(settings);
+                    else RemoteKeysFile.Revert(settings);
+                } else if (EditorUtility.DisplayDialog("Remote Config", $"{message} They cannot be discarded: {revert.Substring(revert.IndexOf('\n') + 1)}", "Apply", "Later")) {
+                    RemoteKeysFile.Sync(settings);
+                }
+            }
         }
 
         /// <summary>The whole page for one settings asset.</summary>
@@ -62,7 +77,12 @@ namespace RiseOn.Firebase.RemoteConfig.Editor {
                 SettingsAssetUtils.MoveToResources<FirebaseRemoteConfigSettings>(FirebaseRemoteConfigSettings.ResourceName);
             }
 
-            foreach (var problem in RemoteParameterRules.Problems(settings)) HelpBoxUtils.Draw(problem, MessageType.Error);
+            foreach (var issue in RemoteParameterRules.Issues(settings)) {
+                if (!HelpBoxUtils.Draw(issue.Message, MessageType.Error, new GUIContent("Edit"))) continue;
+                SessionState.SetBool("RiseOn.RemoteConfig.Parameters", true);
+                SettingsFocus.Request(settings, $"{nameof(FirebaseRemoteConfigSettings.parameters)}.Array.data[{issue.Index}].{issue.Field}");
+            }
+            DrawRenames(settings);
 
             // The page's edits until they are applied or reverted; otherwise Unity stopping before the write, or a file edited by hand.
             if (RemoteKeysFile.IsCurrent(settings)) {
@@ -70,7 +90,7 @@ namespace RiseOn.Firebase.RemoteConfig.Editor {
             } else if (RemoteKeysFile.IsPending(settings)) {
                 var revert  = RemoteKeysFile.RevertProblem();
                 var renames = RemoteKeysFile.Renames(settings);
-                var renamed = renames.Count == 0 ? "" : $" Apply also renames {string.Join(", ", renames.Select(rename => $"{rename.From} to {rename.To}"))} where the project's scripts name it through RemoteKey or RemoteKeys.";
+                var renamed = renames.Count == 0 ? "" : " Renamed keys need Preview renames and explicit Refactor actions before Apply; Apply leaves callers unchanged.";
                 var picked  = HelpBoxUtils.Draw($"{RemoteKeysFile.FilePath} does not list the keys yet, so RemoteKeys is out of date and builds stop. Apply writes it; Revert takes the parameters back to the last time they matched it.{renamed}", MessageType.Warning,
                     // Revert then Apply, as Unity's import settings order them.
                     (new GUIContent("Revert", revert ?? "Takes the parameters back to the last time they matched the keys file, defaults and Live included"), revert == null), (new GUIContent("Apply", "Writes the keys file; Unity recompiles RemoteKeys"), true));
@@ -92,7 +112,7 @@ namespace RiseOn.Firebase.RemoteConfig.Editor {
             }
 
             var root       = tree.Begin(settings);
-            var parameters = root.Children["parameters"];
+            var parameters = root.Children[nameof(FirebaseRemoteConfigSettings.parameters)];
             var resolver   = (IOrderedCollectionResolver) parameters.ChildResolver;
 
             // The short sections first, the parameters list, which grows long, last.
@@ -100,7 +120,9 @@ namespace RiseOn.Firebase.RemoteConfig.Editor {
                 if (child != parameters) child.Draw();
             }
 
-            using (var section = Section.Foldout("RiseOn.RemoteConfig.Parameters", "Parameters", "The keys the game reads, with the values it uses until a fetch brings the console's.", buttons: 4, padded: false)) {
+            using (var section = Section.Foldout("RiseOn.RemoteConfig.Parameters", "Parameters", "The keys the game reads, with the values it uses until a fetch brings the console's.", buttons: 4, padded: false, onFold: (open, alt) => {
+                if (alt) Section.SetExpandedRecursively(parameters, open);
+            })) {
                 using (new EditorGUI.DisabledScope(projectId == null)) {
                     if (section.Button(3, SdfIconType.BoxArrowUpRight, projectId == null ? $"Console is off.\n{NoProjectReason}" : "Open the project's Remote Config in the Firebase console")) {
                         Application.OpenURL(RemoteConfigConsole.ConsoleUrl(projectId));
@@ -125,22 +147,64 @@ namespace RiseOn.Firebase.RemoteConfig.Editor {
                         var moved = parameters.Children[from].ValueEntry.WeakSmartValue;
                         resolver.QueueRemoveAt(from);
                         resolver.QueueInsertAt(to, new[] { moved });
-                    }, resolver.QueueRemoveAt, "Remove the parameter");
+                    }, index => {
+                        try {
+                            if (RemoteKeysFile.ConfirmRemoval(new[] { settings.Parameters[index] })) resolver.QueueRemoveAt(index);
+                        } catch (System.Exception e) {
+                            Debug.LogError($"Remote Config: removal canceled because usage inspection failed: {e.Message}");
+                        }
+                    }, "Remove the parameter");
                 }
             }
 
             tree.End();
-        }
 
-        // Discard needs what the file last matched; without it the choice is to apply now or leave the file waiting, with builds stopped.
-        private static void AskOnLeave(FirebaseRemoteConfigSettings settings) {
-            const string message = "The parameters changed since RemoteKeys was last written.";
-            var revert = RemoteKeysFile.RevertProblem();
-            if (revert == null) {
-                if (EditorUtility.DisplayDialog("Remote Config", message, "Apply", "Discard")) RemoteKeysFile.Sync(settings);
-                else RemoteKeysFile.Revert(settings);
-            } else if (EditorUtility.DisplayDialog("Remote Config", $"{message} They cannot be discarded: {revert.Substring(revert.IndexOf('\n') + 1)}", "Apply", "Later")) {
-                RemoteKeysFile.Sync(settings);
+            static void DrawRenames(FirebaseRemoteConfigSettings settings) {
+                if (renameRevision != JsonUtility.ToJson(settings)) {
+                    keyPlan = null;
+                    valuesPlan = null;
+                }
+                var renames = RemoteKeysFile.Renames(settings);
+                if (renames.Count == 0) return;
+                if (HelpBoxUtils.Draw("Preview caller renames before Apply. Refactor changes only the reviewed scripts; Apply writes only the keys file.", MessageType.Info, new GUIContent("Preview renames"))) {
+                    try {
+                        keyPlan = CodeRename.Preview(typeof(RemoteKey), renames);
+                        valuesPlan = CodeRename.Preview(typeof(RemoteKeys), renames);
+                        renameRevision = JsonUtility.ToJson(settings);
+                    } catch (System.Exception e) {
+                        keyPlan = null;
+                        valuesPlan = null;
+                        Debug.LogError($"Remote Config: {e.Message}");
+                    }
+                }
+                DrawPlan(keyPlan, "RemoteKey");
+                DrawPlan(valuesPlan, "RemoteKeys");
+
+                static void DrawPlan(CodeRename.Plan plan, string type) {
+                    if (plan == null || plan.Paths.Count == 0) return;
+                    if (!HelpBoxUtils.Draw($"{type} references:\n{string.Join("\n", plan.Paths)}", MessageType.Warning, new GUIContent("Refactor " + type))) return;
+                    try {
+                        CodeRename.Apply(plan);
+                    } catch (System.Exception e) {
+                        Debug.LogError($"Remote Config: {e.Message}");
+                    } finally {
+                        // Overlapping previews must be rebuilt after a script changes.
+                        keyPlan = null;
+                        valuesPlan = null;
+                    }
+                }
+            }
+
+            // A parameter numbered and keyed apart from the others, a string with no default.
+            static RemoteParameter NewParameter(FirebaseRemoteConfigSettings settings) {
+                return new() { Id = RemoteKeysFile.NewId(settings), Key = UnusedKey(settings), Type = RemoteValueType.String, DefaultValue = "" };
+
+                static string UnusedKey(FirebaseRemoteConfigSettings settings) {
+                    for (var i = 1;; i++) {
+                        var key = $"new_parameter_{i}";
+                        if (settings.Parameters.All(parameter => parameter.Key != key)) return key;
+                    }
+                }
             }
         }
 
@@ -156,16 +220,6 @@ namespace RiseOn.Firebase.RemoteConfig.Editor {
 
         private const string NoProjectReason = "No Firebase project yet: add google-services.json or GoogleService-Info.plist.";
 
-        // A parameter numbered and keyed apart from the others, a string with no default.
-        private static RemoteParameter NewParameter(FirebaseRemoteConfigSettings settings) =>
-            new() { Id = RemoteKeysFile.NewId(settings), Key = UnusedKey(settings), Type = RemoteValueType.String, DefaultValue = "" };
-
-        private static string UnusedKey(FirebaseRemoteConfigSettings settings) {
-            for (var i = 1;; i++) {
-                var key = $"new_parameter_{i}";
-                if (settings.Parameters.All(parameter => parameter.Key != key)) return key;
-            }
-        }
     }
 
     [CustomEditor(typeof(FirebaseRemoteConfigSettings))]

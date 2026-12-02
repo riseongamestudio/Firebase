@@ -19,6 +19,9 @@ Package `com.riseon.firebase.remoteconfig`, namespace `RiseOn.Firebase.RemoteCon
 - [Tham số live](#tham-số-live)
 - [Fetch](#fetch)
 - [Kéo và đẩy với Firebase console](#kéo-và-đẩy-với-firebase-console)
+- [Tổng quan](#tổng-quan)
+- [Hướng dẫn nhanh](#hướng-dẫn-nhanh)
+- [Thành phần](#thành-phần)
 - [Lịch sử thay đổi](#lịch-sử-thay-đổi)
 - [Giấy phép](#giấy-phép)
 
@@ -28,8 +31,8 @@ Package `com.riseon.firebase.remoteconfig`, namespace `RiseOn.Firebase.RemoteCon
 |---|---|---|
 | Unity 6000.3 | | Bản đang dùng để phát triển |
 | [Odin Inspector](https://odininspector.com) | Cài tay từ Asset Store | Các mục của trang cài đặt |
-| `com.riseon.firebase` 2.0.0 | Tự cài theo `package.json` | Khởi động Firebase, project trong file cấu hình |
-| `com.riseon.utils` 2.0.0 | Tự cài theo `package.json` | Các mục của trang cài đặt |
+| `com.riseon.firebase` 3.0.0 | Tự cài theo `package.json` | Khởi động Firebase, project trong file cấu hình |
+| `com.riseon.utils` 3.0.0 | Tự cài theo `package.json` | Các mục của trang cài đặt |
 | `com.google.firebase.remote-config` 13.17.0 | Tự cài theo `package.json`, từ registry RiseOn | Firebase Remote Config SDK |
 | `com.cysharp.unitask` 2.5.11 | Tự cài theo `package.json`, từ OpenUPM | Các hàm `async` |
 | [Firebase CLI](https://firebase.google.com/docs/cli) | `npm install -g firebase-tools` | Chỉ khi [kéo và đẩy](#kéo-và-đẩy-với-firebase-console) qua tài khoản Google |
@@ -47,6 +50,7 @@ project trước. Thiếu Odin thì project báo một lỗi từ
 registry nào khai scope cụ thể hơn được ưu tiên, nên các gói `com.google.firebase`
 lấy từ registry RiseOn dù OpenUPM khai `com.google`.
 
+<!-- riseon:self-install -->
 ```json
 {
   "scopedRegistries": [
@@ -62,10 +66,11 @@ lấy từ registry RiseOn dù OpenUPM khai `com.google`.
     }
   ],
   "dependencies": {
-    "com.riseon.firebase.remoteconfig": "2.0.1"
+    "com.riseon.firebase.remoteconfig": "3.0.0"
   }
 }
 ```
+<!-- /riseon:self-install -->
 
 **Git URL**: phụ thuộc vẫn lấy theo version từ registry, nên manifest cần đủ các
 registry như ví dụ trên, vì SDK Firebase chỉ có trên registry RiseOn. Rồi
@@ -77,6 +82,17 @@ https://github.com/riseongamestudio/Firebase.git?path=/RemoteConfig
 
 **Thư mục local**:
 `"com.riseon.firebase.remoteconfig": "file:D:/path/to/Firebase/RemoteConfig"`.
+
+## Tổng quan
+
+Dev khai báo tham số tại trang Remote Config và bấm Apply để sinh API có kiểu. Game đọc giá trị mặc định ngay; luồng fetch tự chạy sau Firebase và báo kết quả cho game.
+
+## Hướng dẫn nhanh
+
+1. Dev thêm file cấu hình Firebase và mở Project Settings > RiseOn > Firebase > Remote Config.
+2. Dev thêm key, kiểu và giá trị Default trong Parameters, rồi bấm Apply để sinh `RemoteKey` và `RemoteKeys`.
+3. Dev đọc property tương ứng trên `RemoteKeys` theo [ví dụ](#dùng-trong-game); trước khi fetch xong, property dùng giá trị mặc định.
+4. Dev xử lý kết quả fetch theo mục [Khi fetch lỗi](#khi-fetch-lỗi); Pull và Push trên trang dành cho thao tác console do dev chủ động chọn.
 
 ## Khai báo tham số
 
@@ -100,10 +116,11 @@ Sửa trên trang ghi thẳng vào asset; Ctrl+Z hoàn tác như mọi chỗ kh�
 file key thì Unity compile lại, nên trang không ghi theo từng lần sửa. Khi key, kiểu
 hay mô tả khác file key, `RemoteKeys` chưa theo kịp và trang báo vàng kèm hai nút:
 
-- **Apply**: ghi file key ngay. Key nào đã đổi tên thì `RemoteKeys.ten_cu` và
-  `RemoteKey.ten_cu` trong script dưới `Assets` và trong package embedded đổi luôn
-  thành tên mới, để code vẫn compile; hộp vàng liệt kê trước các key sẽ đổi. Code gọi
-  qua `using static`, hay nằm ở chỗ khác, dev tự sửa.
+- **Apply**: dev ghi file key để Unity sinh lại API; script gọi key giữ nguyên.
+- **Preview renames**: dev xem các file gọi đúng symbol `RemoteKey` và `RemoteKeys`
+  sẽ đổi. Dev bấm **Refactor RemoteKey** hoặc **Refactor RemoteKeys** riêng trước
+  Apply; sau mỗi lần refactor cần preview lại nếu còn nhóm kia. Plan cũ bị từ chối
+  khi nội dung script đã đổi. Import và Pull không tự sửa caller.
 - **Revert**: đưa danh sách tham số về lần cuối trang thấy chúng khớp file key, kể
   cả giá trị mặc định và Live lúc đó; mọi sửa sau đó mất, Ctrl+Z lấy lại được. Bản đó
   lưu trong `Library/` của máy này, nên nút mờ khi máy chưa giữ bản nào, hoặc khi file
@@ -114,8 +131,12 @@ Rời trang hoặc đóng cửa sổ lúc còn báo vàng thì Unity hỏi **App
 Later để file chờ, và build dừng tới khi ghi. Unity compile vì lý do khác thì không
 hỏi, file vẫn chờ.
 
-Lỗi hiện ở đầu trang; còn lỗi thì không ghi file key, không đẩy lên console, và
-build dừng:
+Lỗi hiện ở đầu trang; dev bấm **Edit** để mở Parameters, mở dòng lỗi và tới ô Key
+hoặc Default. Còn lỗi thì không ghi file key, không đẩy lên console, và build dừng.
+Dev Alt+click Parameters hoặc dòng tham số để truyền trạng thái gập/mở xuống con.
+Khi xóa key, dev xem danh sách script, prefab, scene và asset có enum đang dùng key
+rồi xác nhận; Cancel giữ dữ liệu. Phép tìm script dùng context compile Editor hiện
+tại, nên dev tự kiểm thêm nhánh preprocessor và assembly đang bị loại.
 
 | Lỗi | Dev làm gì |
 |---|---|
@@ -235,7 +256,7 @@ while (result is RemoteConfigInitFailed failed) {
 
 | API | Ý nghĩa |
 |---|---|
-| `PopResultAsync()` | Kết quả của lần chạy hiện tại: `RemoteConfigInitSucceeded`, `RemoteConfigInitFailed`, hoặc `RemoteConfigInitUnsupported` nơi Firebase không chạy (xem [Nền tảng khác](../Core/README.md#nền-tảng-khác)): mọi giá trị giữ mặc định trong app. Mỗi lần chạy chỉ lấy ra được một lần; gọi lần thứ hai thì ném `InvalidOperationException` |
+| `PopResultAsync()` | Kết quả của lần chạy hiện tại: `RemoteConfigInitSucceeded`, `RemoteConfigInitFailed`, hoặc `RemoteConfigInitUnsupported` nơi Firebase không chạy (xem [Nền tảng khác](https://github.com/riseongamestudio/Firebase/blob/main/Core/README.md#nền-tảng-khác)): mọi giá trị giữ mặc định trong app. Mỗi lần chạy chỉ lấy ra được một lần; gọi lần thứ hai thì ném `InvalidOperationException` |
 | `RemoteConfigInitFailed.Throttled` | `true` khi Firebase từ chối fetch vì fetch quá dày: thử lại cũng bị từ chối tới khi hết khoảng chờ. Lỗi khác, kể cả lỗi không phải fetch, là `false` |
 | `RemoteConfigInitFailed.Error` | Exception của SDK; fetch lỗi ném `FirebaseException` không có message, lý do SDK ghi cho lần fetch đó nằm trong log lỗi của `RemoteConfigInit` |
 | `RemoteConfigInitFailed.RetryAsync()` | Fetch lại, trả kết quả mới cho chính bên gọi |
@@ -269,7 +290,7 @@ minimum fetch interval.
 ## Kéo và đẩy với Firebase console
 
 Pull và Push vào project trong file cấu hình của `com.riseon.firebase`, theo cách truy
-cập chọn ở trang Firebase (xem [Truy cập console](../Core/README.md#truy-cập-console)).
+cập chọn ở trang Firebase (xem [Truy cập console](https://github.com/riseongamestudio/Firebase/blob/main/Core/README.md#truy-cập-console)).
 Chưa có project (thiếu file cấu hình, hoặc hai file trỏ hai project khác nhau) hoặc chưa
 truy cập được thì đầu trang Remote Config có hộp cảnh báo nói lý do; nút **Open
 Firebase** trong hộp mở trang Firebase để sửa.
@@ -289,17 +310,29 @@ tả và nhóm; giá trị theo điều kiện, điều kiện, A/B test là c�
 nguyên khi đẩy; Live là của asset. Tham số trên console dùng "in-app default"
 được coi như khớp mọi giá trị mặc định.
 
-Push lấy lại template mới nhất ngay lúc bấm, chỉ ghi những key đã chọn vào đó, hỏi
-lại một lần rồi mới đăng; với service account, server kiểm template trước khi hỏi.
+Dev bấm **Refresh** để tạo snapshot cho đúng project, hướng Pull/Push và dữ liệu
+local. Đổi một trong các mục đó hoặc cách truy cập làm snapshot hết hiệu lực;
+Refresh lỗi xóa các dòng cũ. Push chỉ ghi key đã chọn vào bản chép của snapshot,
+server kiểm template trước khi hỏi xác nhận khi dùng service account. Dev Refresh
+lại khi console đã có bản mới; pack không tự ghi đè xung đột. Cập nhật key trong
+cùng group giữ metadata group; di chuyển hoặc xóa key cuối cùng dọn group cũ rỗng.
 Khác nhau giữa hai cách truy cập:
 
 | | Service Account | Firebase CLI |
 |---|---|---|
 | Nút **Validate** (server kiểm tra, không đăng) | Có | Không; lỗi hiện khi đăng |
-| Ai đó đăng xen giữa lúc lấy và lúc đăng | Đăng thất bại, báo bấm **Refresh** | CLI đăng đè bản mới nhất |
+| Ai đó đăng xen giữa lúc lấy và lúc đăng | Đăng thất bại (409/412), dev bấm **Refresh**; thiếu ETag cũng dừng | CLI đăng đè bản mới nhất |
 
 Mỗi lần đăng là một version mới trên console, xem và rollback ở mục Remote Config
 > Change history.
+
+## Thành phần
+
+| Thành phần | Dành cho |
+|---|---|
+| [RemoteConfigInit](Runtime/RemoteConfigInit.cs) | Game theo dõi fetch và retry |
+| [RemoteKeys](Runtime/RemoteKeys.cs) | Generator bổ sung property có kiểu cho game |
+| [RemoteValue](Runtime/RemoteValue.cs) | Game đọc giá trị và theo dõi cập nhật |
 
 ## Lịch sử thay đổi
 

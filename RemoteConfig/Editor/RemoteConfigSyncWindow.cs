@@ -10,7 +10,7 @@ using UnityEngine;
 namespace RiseOn.Firebase.RemoteConfig.Editor {
     /// <summary>
     /// Shows what a pull or a push would change, key by key, and applies the ticked rows.<br/>
-    /// A push fetches the latest template again and writes only the ticked keys into it, so edits made in the console since are kept.
+    /// A preview belongs to one project, direction and local revision; REST publishes against that preview's ETag and rejects concurrent console edits.
     /// </summary>
     internal sealed class RemoteConfigSyncWindow : EditorWindow {
         [SerializeField] private RemoteSyncDirection direction;
@@ -22,6 +22,25 @@ namespace RiseOn.Firebase.RemoteConfig.Editor {
         private bool                busy;
         private bool                showSame;
         private Vector2             scroll;
+        private RemoteTemplate      snapshot;
+        private string              snapshotProject;
+        private string              snapshotLocal;
+        private RemoteSyncDirection snapshotDirection;
+        private FirebaseAccessMode  snapshotAccess;
+        private string              snapshotKeyPath;
+        private int                 generation;
+
+        private void OnDisable() {
+            generation++;
+            Invalidate();
+            busy = false;
+        }
+
+        private void Invalidate() {
+            rows = null;
+            version = null;
+            snapshot = null;
+        }
 
         public static void Open(RemoteSyncDirection direction) {
             var window = GetWindow<RemoteConfigSyncWindow>(true);
@@ -36,6 +55,10 @@ namespace RiseOn.Firebase.RemoteConfig.Editor {
         }
 
         private void OnGUI() {
+            if (snapshot != null && !IsCurrentSnapshot(this)) {
+                Invalidate();
+                SetStatus("The preview is out of date. Refresh before applying changes.", MessageType.Warning);
+            }
             var projectId = FirebaseProjectFiles.ProjectId;
             var account   = FirebaseAccess.Describe(out var problem);
             EditorGUILayout.LabelField(direction is RemoteSyncDirection.Pull ? "Pull from" : "Push to", $"{projectId}{(version != null ? $", version {version}" : "")}");
@@ -53,140 +76,201 @@ namespace RiseOn.Firebase.RemoteConfig.Editor {
                     if (GUILayout.Button("Refresh", GUILayout.Width(80))) RefreshAsync().Forget();
                 }
 
-                DrawRows();
+                DrawRows(this);
 
                 using (new EditorGUILayout.HorizontalScope()) {
                     GUILayout.FlexibleSpace();
-                    var selected = Selected().Count();
+                    var selected = Selected(this).Count();
                     using (new EditorGUI.DisabledScope(rows == null || selected == 0)) {
                         if (direction is RemoteSyncDirection.Pull) {
-                            if (GUILayout.Button($"Pull {selected} change{(selected == 1 ? "" : "s")}", GUILayout.Width(140))) Pull();
+                            if (GUILayout.Button($"Pull {selected} change{(selected == 1 ? "" : "s")}", GUILayout.Width(140))) Pull(this);
                         } else {
-                            if (FirebaseAccess.Mode is FirebaseAccessMode.ServiceAccount && GUILayout.Button("Validate", GUILayout.Width(80))) PushAsync(publish: false).Forget();
-                            if (GUILayout.Button($"Publish {selected} change{(selected == 1 ? "" : "s")}", GUILayout.Width(140))) PushAsync(publish: true).Forget();
+                            if (FirebaseAccess.Mode is FirebaseAccessMode.ServiceAccount && GUILayout.Button("Validate", GUILayout.Width(80))) PushAsync(this, publish: false).Forget();
+                            if (GUILayout.Button($"Publish {selected} change{(selected == 1 ? "" : "s")}", GUILayout.Width(140))) PushAsync(this, publish: true).Forget();
                         }
                     }
                 }
             }
-        }
 
-        private void DrawRows() {
-            if (rows == null) {
-                GUILayout.FlexibleSpace();
-                return;
-            }
+            static void DrawRows(RemoteConfigSyncWindow context) {
+                if (context.rows == null) {
+                    GUILayout.FlexibleSpace();
+                    return;
+                }
 
-            using (new EditorGUILayout.HorizontalScope(EditorStyles.toolbar)) {
-                GUILayout.Space(20);
-                GUILayout.Label("Key", GUILayout.Width(200));
-                GUILayout.Label("Change", GUILayout.Width(70));
-                GUILayout.Label("Project", GUILayout.Width(150));
-                GUILayout.Label("Console", GUILayout.Width(150));
-                GUILayout.Label("Differs in");
-            }
+                using (new EditorGUILayout.HorizontalScope(EditorStyles.toolbar)) {
+                    GUILayout.Space(20);
+                    GUILayout.Label("Key", GUILayout.Width(200));
+                    GUILayout.Label("Change", GUILayout.Width(70));
+                    GUILayout.Label("Project", GUILayout.Width(150));
+                    GUILayout.Label("Console", GUILayout.Width(150));
+                    GUILayout.Label("Differs in");
+                }
 
-            scroll = EditorGUILayout.BeginScrollView(scroll);
-            foreach (var row in rows.Where(row => showSame || row.Change is not RemoteChange.Same)) {
-                using (new EditorGUILayout.HorizontalScope()) {
-                    using (new EditorGUI.DisabledScope(row.Change is RemoteChange.Same)) {
-                        row.Selected = EditorGUILayout.Toggle(row.Selected && row.Change is not RemoteChange.Same, GUILayout.Width(16));
+                context.scroll = EditorGUILayout.BeginScrollView(context.scroll);
+                foreach (var row in context.rows.Where(row => context.showSame || row.Change is not RemoteChange.Same)) {
+                    using (new EditorGUILayout.HorizontalScope()) {
+                        using (new EditorGUI.DisabledScope(row.Change is RemoteChange.Same)) {
+                            row.Selected = EditorGUILayout.Toggle(row.Selected && row.Change is not RemoteChange.Same, GUILayout.Width(16));
+                        }
+
+                        GUILayout.Space(4);
+                        EditorGUILayout.SelectableLabel(row.Key, GUILayout.Width(200), GUILayout.Height(EditorGUIUtility.singleLineHeight));
+                        GUILayout.Label(row.Change.ToString(), GUILayout.Width(70));
+                        GUILayout.Label(new GUIContent(Shorten(row.Local?.DefaultValue), row.Local?.DefaultValue), GUILayout.Width(150));
+                        GUILayout.Label(new GUIContent(ConsoleText(row.Console), ConsoleTooltip(row.Console)), GUILayout.Width(150));
+                        GUILayout.Label(row.Detail);
                     }
+                }
 
-                    GUILayout.Space(4);
-                    EditorGUILayout.SelectableLabel(row.Key, GUILayout.Width(200), GUILayout.Height(EditorGUIUtility.singleLineHeight));
-                    GUILayout.Label(row.Change.ToString(), GUILayout.Width(70));
-                    GUILayout.Label(new GUIContent(Shorten(row.Local?.DefaultValue), row.Local?.DefaultValue), GUILayout.Width(150));
-                    GUILayout.Label(new GUIContent(ConsoleText(row.Console), ConsoleTooltip(row.Console)), GUILayout.Width(150));
-                    GUILayout.Label(row.Detail);
+                EditorGUILayout.EndScrollView();
+                if (!context.rows.Any(row => context.showSame || row.Change is not RemoteChange.Same)) HelpBoxUtils.Draw("The project and the console have the same parameters.", MessageType.Info);
+
+                static string ConsoleText(ConsoleParameter console) {
+                    if (console == null) return "";
+                    if (console.DefaultValue == null) return "(in-app default)";
+
+                    var conditions = console.ConditionalValues.Count;
+                    return Shorten(console.DefaultValue) + (conditions > 0 ? $" +{conditions}" : "");
+                }
+
+                static string ConsoleTooltip(ConsoleParameter console) {
+                    if (console == null) return null;
+
+                    return $"{console.ValueType}: {console.DefaultValue ?? "in-app default"}{(console.ConditionalValues.Count > 0 ? $"\n{console.ConditionalValues.Count} conditional values, kept as they are" : "")}";
                 }
             }
 
-            EditorGUILayout.EndScrollView();
-            if (!rows.Any(row => showSame || row.Change is not RemoteChange.Same)) HelpBoxUtils.Draw("The project and the console have the same parameters.", MessageType.Info);
-        }
+            static void Pull(RemoteConfigSyncWindow context) {
+                try {
+                    if (context.busy || context.direction is not RemoteSyncDirection.Pull) return;
+                    RequireSnapshot(                    context);
+                    var settings = RemoteConfigSettingsProvider.LoadOrCreate();
+                    var selected = Selected(context).ToArray();
+                    if (!RemoteKeysFile.ConfirmRemoval(selected.Where(row => row.Change is RemoteChange.Remove).Select(row => row.Local))) return;
+                    RequireSnapshot(                    context);
+                    Undo.RecordObject(settings, "Pull Remote Config");
+                    RemoteConfigDiff.ApplyPull(settings, selected);
+                    EditorUtility.SetDirty(settings);
+                    AssetDatabase.SaveAssetIfDirty(settings);
+                    RemoteKeysFile.Sync(settings);
+                    context.RefreshAsync().Forget();
+                } catch (Exception e) {
+                    context.Invalidate();
+                    context.SetStatus(e.Message, MessageType.Error);
+                }
+            }
 
-        private IEnumerable<RemoteDiffRow> Selected() {
-            return rows?.Where(row => row.Selected && row.Change is not RemoteChange.Same) ?? Enumerable.Empty<RemoteDiffRow>();
+            static async UniTaskVoid PushAsync(RemoteConfigSyncWindow context, bool publish) {
+                if (context.busy || context.direction is not RemoteSyncDirection.Push) return;
+                var request = context.generation;
+                context.busy = true;
+                try {
+                    RequireSnapshot(                    context);
+                    var projectId = context.snapshotProject;
+                    var settings = RemoteConfigSettingsProvider.LoadOrCreate();
+                    var problems = RemoteParameterRules.Problems(settings);
+                    if (problems.Count > 0) throw new InvalidOperationException(string.Join("\n", problems));
+                    var selected = Selected(context).ToArray();
+                    if (selected.Length == 0) return;
+                    var template = context.snapshot.Copy();
+                    RemoteConfigDiff.ApplyPush(settings, template, selected);
+
+                    if (context.snapshotAccess is FirebaseAccessMode.ServiceAccount) {
+                        context.SetStatus("Validating", MessageType.None);
+                        await RemoteConfigConsole.ValidateAsync(projectId, template);
+                        if (request != context.generation) return;
+                        RequireSnapshot(                        context);
+                    }
+                    if (!publish) {
+                        context.SetStatus("Firebase accepts the template.", MessageType.Info);
+                        return;
+                    }
+
+                    var summary = string.Join("\n", selected.Take(20).Select(row => $"{row.Change} {row.Key}")) + (selected.Length > 20 ? $"\nand {selected.Length - 20} more" : "");
+                    if (!EditorUtility.DisplayDialog("Publish Remote Config", $"Publish to {projectId}? Players get it at their next fetch.\n\n{summary}", "Publish", "Cancel")) {
+                        context.SetStatus(null, MessageType.None);
+                        return;
+                    }
+                    if (request != context.generation) return;
+                    RequireSnapshot(                    context);
+                    context.Invalidate();
+                    context.SetStatus("Publishing", MessageType.None);
+                    await RemoteConfigConsole.PublishAsync(projectId, template);
+                    if (request != context.generation) return;
+                    await context.RefreshAsync();
+                } catch (Exception e) {
+                    if (request == context.generation) {
+                        context.Invalidate();
+                        context.SetStatus(e.Message, MessageType.Error);
+                    }
+                } finally {
+                    if (request == context.generation) {
+                        context.busy = false;
+                        context.Repaint();
+                    }
+                }
+            }
+
+            static void RequireSnapshot(RemoteConfigSyncWindow context) {
+                if (IsCurrentSnapshot(context)) return;
+                context.Invalidate();
+                throw new InvalidOperationException("The project, direction, access or local parameters changed. Refresh before applying changes.");
+            }
+
+            static IEnumerable<RemoteDiffRow> Selected(RemoteConfigSyncWindow context) {
+                return context.rows?.Where(row => row.Selected && row.Change is not RemoteChange.Same) ?? Enumerable.Empty<RemoteDiffRow>();
+            }
+
+            static string Shorten(string text) {
+                if (text == null) return "";
+
+                text = text.Replace("\n", " ");
+                return text.Length > 24 ? text.Substring(0, 23) + "…" : text;
+            }
+
+            static bool IsCurrentSnapshot(RemoteConfigSyncWindow context) {
+                return context.snapshot != null && context.snapshotProject == FirebaseProjectFiles.ProjectId && context.snapshotDirection == context.direction
+                    && context.snapshotLocal == JsonUtility.ToJson(RemoteConfigSettingsProvider.Find())
+                    && context.snapshotAccess == FirebaseAccess.Mode && context.snapshotKeyPath == FirebaseAccess.ServiceAccountKeyPath;
+            }
         }
 
         private async UniTask RefreshAsync() {
-            var projectId = FirebaseProjectFiles.ProjectId;
-            if (projectId == null) {
-                SetStatus("The project has no Firebase config file, or its files name different projects.", MessageType.Error);
-                return;
-            }
-
+            var request = ++generation;
+            Invalidate();
             busy = true;
-            SetStatus("Fetching the template", MessageType.None);
             try {
+                var projectId = FirebaseProjectFiles.ProjectId;
+                var selectedDirection = direction;
+                var settings = RemoteConfigSettingsProvider.LoadOrCreate();
+                var local = JsonUtility.ToJson(settings);
+                var access = FirebaseAccess.Mode;
+                var keyPath = FirebaseAccess.ServiceAccountKeyPath;
+                if (projectId == null) throw new InvalidOperationException("The project has no Firebase config file, or its files name different projects.");
+                SetStatus("Fetching the template", MessageType.None);
                 var template = await RemoteConfigConsole.FetchAsync(projectId);
+                if (request != generation) return;
+                if (projectId != FirebaseProjectFiles.ProjectId || selectedDirection != direction || local != JsonUtility.ToJson(settings)
+                    || access != FirebaseAccess.Mode || keyPath != FirebaseAccess.ServiceAccountKeyPath) throw new InvalidOperationException("The project changed during refresh. Refresh again.");
+                snapshot = template;
+                snapshotProject = projectId;
+                snapshotDirection = selectedDirection;
+                snapshotLocal = local;
+                snapshotAccess = access;
+                snapshotKeyPath = keyPath;
                 version = template.VersionNumber;
-                rows    = RemoteConfigDiff.Compare(RemoteConfigSettingsProvider.LoadOrCreate(), template, direction);
+                rows = RemoteConfigDiff.Compare(settings, template, selectedDirection);
                 SetStatus(null, MessageType.None);
             } catch (Exception e) {
+                if (request != generation) return;
+                Invalidate();
                 SetStatus(e.Message, MessageType.Error);
             } finally {
-                busy = false;
-                Repaint();
-            }
-        }
-
-        private void Pull() {
-            var settings = RemoteConfigSettingsProvider.LoadOrCreate();
-            var selected = Selected().ToArray();
-            Undo.RecordObject(settings, "Pull Remote Config");
-            RemoteConfigDiff.ApplyPull(settings, selected);
-            EditorUtility.SetDirty(settings);
-            AssetDatabase.SaveAssetIfDirty(settings);
-            RemoteKeysFile.Sync(settings);
-
-            Debug.Log($"{nameof(RemoteConfigSyncWindow)}: pulled {string.Join(", ", selected.Select(row => $"{row.Change} {row.Key}"))}");
-            RefreshAsync().Forget();
-        }
-
-        private async UniTaskVoid PushAsync(bool publish) {
-            var projectId = FirebaseProjectFiles.ProjectId;
-            var settings  = RemoteConfigSettingsProvider.LoadOrCreate();
-            var problems  = RemoteParameterRules.Problems(settings);
-            if (problems.Count > 0) {
-                SetStatus(string.Join("\n", problems), MessageType.Error);
-                return;
-            }
-
-            var selected = Selected().ToArray();
-            busy = true;
-            try {
-                SetStatus("Fetching the latest template", MessageType.None);
-                var template = await RemoteConfigConsole.FetchAsync(projectId);
-                RemoteConfigDiff.ApplyPush(settings, template, selected);
-
-                // Only the REST API checks without publishing; through the CLI the server checks at publish.
-                if (FirebaseAccess.Mode is FirebaseAccessMode.ServiceAccount) {
-                    SetStatus("Validating", MessageType.None);
-                    await RemoteConfigConsole.ValidateAsync(projectId, template);
+                if (request == generation) {
+                    busy = false;
+                    Repaint();
                 }
-                if (!publish) {
-                    SetStatus("Firebase accepts the template.", MessageType.Info);
-                    return;
-                }
-
-                var summary = string.Join("\n", selected.Take(20).Select(row => $"{row.Change} {row.Key}")) + (selected.Length > 20 ? $"\nand {selected.Length - 20} more" : "");
-                if (!EditorUtility.DisplayDialog("Publish Remote Config", $"Publish to {projectId}? Players get it at their next fetch.\n\n{summary}", "Publish", "Cancel")) {
-                    SetStatus(null, MessageType.None);
-                    return;
-                }
-
-                SetStatus("Publishing", MessageType.None);
-                await RemoteConfigConsole.PublishAsync(projectId, template);
-                Debug.Log($"{nameof(RemoteConfigSyncWindow)}: published {string.Join(", ", selected.Select(row => $"{row.Change} {row.Key}"))} to {projectId}");
-                busy = false;
-                await RefreshAsync();
-                SetStatus($"Published version {version}.", MessageType.Info);
-            } catch (Exception e) {
-                SetStatus(e.Message, MessageType.Error);
-            } finally {
-                busy = false;
-                Repaint();
             }
         }
 
@@ -196,25 +280,5 @@ namespace RiseOn.Firebase.RemoteConfig.Editor {
             Repaint();
         }
 
-        private static string ConsoleText(ConsoleParameter console) {
-            if (console == null) return "";
-            if (console.DefaultValue == null) return "(in-app default)";
-
-            var conditions = console.ConditionalValues.Count;
-            return Shorten(console.DefaultValue) + (conditions > 0 ? $" +{conditions}" : "");
-        }
-
-        private static string ConsoleTooltip(ConsoleParameter console) {
-            if (console == null) return null;
-
-            return $"{console.ValueType}: {console.DefaultValue ?? "in-app default"}{(console.ConditionalValues.Count > 0 ? $"\n{console.ConditionalValues.Count} conditional values, kept as they are" : "")}";
-        }
-
-        private static string Shorten(string text) {
-            if (text == null) return "";
-
-            text = text.Replace("\n", " ");
-            return text.Length > 24 ? text.Substring(0, 23) + "…" : text;
-        }
     }
 }

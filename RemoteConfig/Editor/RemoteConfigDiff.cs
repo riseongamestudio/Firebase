@@ -111,6 +111,8 @@ namespace RiseOn.Firebase.RemoteConfig.Editor {
                         break;
                 }
             }
+
+            template.RemoveEmptyGroups();
         }
     }
 }

@@ -16,6 +16,14 @@ namespace RiseOn.Firebase.RemoteConfig {
             get {
                 if (byId == null) Build();
                 return byId;
+
+                static void Build() {
+                    var values = FirebaseRemoteConfigSettings.Load().Parameters
+                        .Where(parameter => !string.IsNullOrEmpty(parameter.Key))
+                        .Select(RemoteValue.Create)
+                        .ToArray();
+                    byId = values.GroupBy(value => value.Id).ToDictionary(group => group.Key, group => group.First());
+                }
             }
         }
 
@@ -23,7 +31,13 @@ namespace RiseOn.Firebase.RemoteConfig {
         internal static RemoteValue<T> Get<T>(int id) {
             if (!ById.TryGetValue(id, out var value)) throw new KeyNotFoundException($"{nameof(RemoteValues)}: no parameter has the number {id}");
 
-            return Cast<T>(value);
+            return Cast(value);
+
+            static RemoteValue<T> Cast(RemoteValue value) {
+                if (value is RemoteValue<T> typed) return typed;
+
+                throw new InvalidCastException($"{nameof(RemoteValues)}: {value.Key} is a {value.Type} ({RemoteValue.ClrType(value.Type).Name}), not a {typeof(T).Name}");
+            }
         }
 
         // A play session without a domain reload builds the values again, so it takes defaults edited since the last
@@ -32,18 +46,5 @@ namespace RiseOn.Firebase.RemoteConfig {
             byId = null;
         }
 
-        private static RemoteValue<T> Cast<T>(RemoteValue value) {
-            if (value is RemoteValue<T> typed) return typed;
-
-            throw new InvalidCastException($"{nameof(RemoteValues)}: {value.Key} is a {value.Type} ({RemoteValue.ClrType(value.Type).Name}), not a {typeof(T).Name}");
-        }
-
-        private static void Build() {
-            var values = FirebaseRemoteConfigSettings.Load().Parameters
-                .Where(parameter => !string.IsNullOrEmpty(parameter.Key))
-                .Select(RemoteValue.Create)
-                .ToArray();
-            byId = values.GroupBy(value => value.Id).ToDictionary(group => group.Key, group => group.First());
-        }
     }
 }

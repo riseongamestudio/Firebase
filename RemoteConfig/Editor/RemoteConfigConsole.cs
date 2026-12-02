@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Net;
 using System.Net.Http;
 using System.Text;
 using Cysharp.Threading.Tasks;
@@ -16,7 +17,7 @@ namespace RiseOn.Firebase.RemoteConfig.Editor {
     internal static class RemoteConfigConsole {
         private const string Scope = "https://www.googleapis.com/auth/firebase.remoteconfig";
 
-        private static readonly HttpClient http = new();
+        private static readonly HttpClient http = new(new HttpClientHandler { AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate });
 
         public static string ConsoleUrl(string projectId) {
             return $"https://console.firebase.google.com/project/{projectId}/config";
@@ -29,6 +30,7 @@ namespace RiseOn.Firebase.RemoteConfig.Editor {
                     using var response = await http.SendAsync(request);
                     var body = await ReadAsync(response);
                     var eTag = response.Headers.TryGetValues("ETag", out var values) ? values.First() : null;
+                    if (string.IsNullOrWhiteSpace(eTag) || eTag.Trim() == "*") throw new InvalidOperationException("Firebase returned no usable ETag. Refresh before validating or publishing.");
                     return new RemoteTemplate(ParseObject(body), eTag);
                 }
                 case FirebaseAccessMode.FirebaseCli: {
@@ -39,6 +41,10 @@ namespace RiseOn.Firebase.RemoteConfig.Editor {
                 }
                 default:
                     throw new ArgumentOutOfRangeException();
+            }
+
+            static Dictionary<string, object> ParseObject(string body) {
+                return Json.Deserialize(body) as Dictionary<string, object> ?? throw new FormatException("Firebase sent a template that is not JSON");
             }
         }
 
@@ -85,13 +91,15 @@ namespace RiseOn.Firebase.RemoteConfig.Editor {
         }
 
         private static async UniTask<HttpRequestMessage> RequestAsync(HttpMethod method, string projectId, RemoteTemplate template, bool validateOnly = false) {
+            if (template != null && (string.IsNullOrWhiteSpace(template.ETag) || template.ETag.Trim() == "*")) throw new InvalidOperationException("The template has no usable ETag. Refresh before validating or publishing.");
+
             var token = await FirebaseAccess.LoadServiceAccount().GetAccessTokenAsync(Scope);
             var url   = $"https://firebaseremoteconfig.googleapis.com/v1/projects/{projectId}/remoteConfig{(validateOnly ? "?validateOnly=true" : "")}";
             var request = new HttpRequestMessage(method, url);
             request.Headers.TryAddWithoutValidation("Authorization", "Bearer " + token);
             if (template == null) return request;
 
-            request.Headers.TryAddWithoutValidation("If-Match", template.ETag ?? "*");
+            request.Headers.TryAddWithoutValidation("If-Match", template.ETag);
             request.Content = new StringContent(template.ToPublishJson($"Unity {Application.productName}: RiseOn Remote Config"), Encoding.UTF8, "application/json");
             return request;
         }
@@ -104,13 +112,10 @@ namespace RiseOn.Firebase.RemoteConfig.Editor {
             var message = Json.Deserialize(body) is Dictionary<string, object> json && json.TryGetValue("error", out var error) && error is Dictionary<string, object> details
                 ? details.TryGetValue("message", out var text) ? text as string : body
                 : body;
-            throw new InvalidOperationException((int)response.StatusCode == 412
+            throw new InvalidOperationException((int)response.StatusCode is 409 or 412
                 ? "Someone published a newer template since it was fetched. Refresh and try again."
                 : $"Firebase answered {(int)response.StatusCode}: {message}");
         }
 
-        private static Dictionary<string, object> ParseObject(string body) {
-            return Json.Deserialize(body) as Dictionary<string, object> ?? throw new FormatException("Firebase sent a template that is not JSON");
-        }
     }
 }

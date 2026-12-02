@@ -4,17 +4,20 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using RiseOn.Utils.Editor;
+using Sirenix.OdinInspector.Editor;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
+using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace RiseOn.Firebase.RemoteConfig.Editor {
     /// <summary>
     /// The keys as the pack's source generator reads them, one "id, key, type, description" line each, split by tabs; it compiles them into RiseOn.Firebase.RemoteConfig as <see cref="RemoteKey"/> and the properties of <see cref="RemoteKeys"/>.<br/>
     /// Defaults and the live flag stay out, so editing them does not recompile.<br/>
     /// Written when Apply is pressed or chosen as the settings page closes, after a pull from the console, and when the asset is imported from elsewhere (a pull, a merge) while the page is closed; never by hand.<br/>
-    /// A write renames the keys the project's scripts name through RemoteKey and RemoteKeys too, so they keep compiling.
+    /// Writing keys never edits callers; preview and refactor caller renames explicitly before writing the new keys.
     /// </summary>
     internal sealed class RemoteKeysFile : AssetPostprocessor {
         // Unity hands a project's *.{generator assembly}.additionalfile to that generator.
@@ -53,20 +56,92 @@ namespace RiseOn.Firebase.RemoteConfig.Editor {
         }
 
         /// <summary>
-        /// Writes the file when its text would change and the parameters have no problem, renaming the keys the project's scripts name first; Unity recompiles after.
+        /// Writes the file when its text would change and the parameters have no problem; Unity recompiles after. Callers stay unchanged.
         /// </summary>
         internal static void Sync(FirebaseRemoteConfigSettings settings) {
             Number(settings);
             if (!IsPending(settings)) return;
 
-            var renames = Renames(settings);
-            var renamed = CodeRename.Members(nameof(RemoteKey), renames).Union(CodeRename.Members(nameof(RemoteKeys), renames)).ToList();
             Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
             File.WriteAllText(FilePath, Text(settings), new UTF8Encoding(false));
             Remember(settings);
-            // One refresh, so the renamed scripts and the new keys compile together.
+            // Import the generated key input once.
             AssetDatabase.Refresh();
-            if (renamed.Count > 0) Debug.Log($"Remote Config: renamed keys in {string.Join(", ", renamed)}");
+
+            /// <summary>Gives an id to the parameters a hand edit left without one; the page gives the ones its + button adds.</summary>
+            static void Number(FirebaseRemoteConfigSettings settings) {
+                var asset      = new SerializedObject(settings);
+                var parameters = asset.FindProperty(nameof(FirebaseRemoteConfigSettings.parameters));
+                for (var i = 0; i < parameters.arraySize; ++i) {
+                    var id = parameters.GetArrayElementAtIndex(i).FindPropertyRelative(nameof(RemoteParameter.id));
+                    if (id.intValue > 0) continue;
+
+                    id.intValue = NewId(settings);
+                    asset.ApplyModifiedPropertiesWithoutUndo();
+                }
+
+                AssetDatabase.SaveAssetIfDirty(settings);
+            }
+        }
+
+        /// <summary>Lists source and serialized enum usages before a destructive edit; cancel leaves the asset untouched.</summary>
+        internal static bool ConfirmRemoval(IEnumerable<RemoteParameter> parameters) {
+            var removing = parameters.Where(parameter => parameter != null).ToArray();
+            if (removing.Length == 0) return true;
+            var usages = FindUsages(removing);
+            if (usages.Count == 0) return true;
+            return EditorUtility.DisplayDialog("Remove Remote Config keys", $"Remove {string.Join(", ", removing.Select(parameter => parameter.Key))}? References must be updated manually.\n\n{string.Join("\n", usages)}", "Remove", "Cancel");
+
+            static SortedSet<string> FindUsages(RemoteParameter[] removing) {
+                var usages = new SortedSet<string>(StringComparer.Ordinal);
+                var names = removing.Select(parameter => (From: Enum.GetName(typeof(RemoteKey), parameter.Id), To: "__RiseOnRemoved_" + parameter.Id)).Where(rename => rename.From != null).ToArray();
+                foreach (var type in new[] { typeof(RemoteKey), typeof(RemoteKeys) }) {
+                    foreach (var path in CodeRename.Preview(type, names).Paths) usages.Add(path);
+                }
+                var ids = new HashSet<int>(removing.Select(parameter => parameter.Id));
+                var loaded = new HashSet<int>();
+                for (var i = 0; i < SceneManager.sceneCount; ++i) {
+                    var scene = SceneManager.GetSceneAt(i);
+                    if (!scene.isLoaded) continue;
+                    loaded.Add(scene.handle);
+                    InspectScene(scene, scene.path, ids, usages);
+                }
+                var stage = PrefabStageUtility.GetCurrentPrefabStage();
+                if (stage != null && loaded.Add(stage.scene.handle)) InspectScene(stage.scene, stage.assetPath, ids, usages);
+                foreach (var guid in AssetDatabase.FindAssets("t:Prefab t:ScriptableObject t:Scene", new[] { "Assets" })) {
+                    var path = AssetDatabase.GUIDToAssetPath(guid);
+                    if (path.EndsWith(".unity", StringComparison.OrdinalIgnoreCase)) {
+                        var scene = EditorSceneManager.OpenPreviewScene(path);
+                        try {
+                            InspectScene(scene, path, ids, usages);
+                        } finally {
+                            EditorSceneManager.ClosePreviewScene(scene);
+                        }
+                    } else {
+                        foreach (var asset in AssetDatabase.LoadAllAssetsAtPath(path)) Inspect(asset, path, ids, usages);
+                    }
+                }
+                return usages;
+
+                static void InspectScene(Scene scene, string path, HashSet<int> ids, ISet<string> usages) {
+                    if (string.IsNullOrEmpty(path)) path = $"Unsaved scene {scene.name} ({scene.handle})";
+                    foreach (var root in scene.GetRootGameObjects()) Inspect(root, path, ids, usages);
+                }
+
+                static void Inspect(UnityEngine.Object asset, string path, HashSet<int> ids, ISet<string> usages) {
+                    if (!asset) return;
+                    if (asset is GameObject gameObject) {
+                        foreach (var component in gameObject.GetComponentsInChildren<Component>(true)) Inspect(component, path, ids, usages);
+                        return;
+                    }
+                    using var serialized = new SerializedObject(asset);
+                    using var tree = PropertyTree.Create(asset);
+                    var property = serialized.GetIterator();
+                    while (property.Next(true)) {
+                        if (property.propertyType is SerializedPropertyType.Enum && tree.GetPropertyAtUnityPath(property.propertyPath)?.ValueEntry?.TypeOfValue == typeof(RemoteKey) && ids.Contains(property.intValue)) usages.Add($"{path}: {asset.name}.{property.propertyPath}");
+                    }
+                }
+            }
         }
 
         /// <summary>Keeps the parameters while the file matches them, so <see cref="Revert"/> can come back to them; the page calls it as it draws.</summary>
@@ -132,21 +207,6 @@ namespace RiseOn.Firebase.RemoteConfig.Editor {
             }
         }
 
-        /// <summary>Gives an id to the parameters a hand edit left without one; the page gives the ones its + button adds.</summary>
-        private static void Number(FirebaseRemoteConfigSettings settings) {
-            var asset      = new SerializedObject(settings);
-            var parameters = asset.FindProperty("parameters");
-            for (var i = 0; i < parameters.arraySize; ++i) {
-                var id = parameters.GetArrayElementAtIndex(i).FindPropertyRelative("id");
-                if (id.intValue > 0) continue;
-
-                id.intValue = NewId(settings);
-                asset.ApplyModifiedPropertiesWithoutUndo();
-            }
-
-            AssetDatabase.SaveAssetIfDirty(settings);
-        }
-
         private static string Text(FirebaseRemoteConfigSettings settings) {
             var text = new StringBuilder();
             foreach (var parameter in settings.Parameters.OrderBy(parameter => parameter.Id)) {
@@ -155,16 +215,16 @@ namespace RiseOn.Firebase.RemoteConfig.Editor {
             }
 
             return text.ToString();
-        }
 
-        private static string TypeName(RemoteValueType type) {
-            switch (type) {
-                case RemoteValueType.Bool:   return "bool";
-                case RemoteValueType.Int:    return "int";
-                case RemoteValueType.Float:  return "float";
-                case RemoteValueType.String: return "string";
-                case RemoteValueType.Json:   return "string";
-                default:                     throw new System.ArgumentOutOfRangeException(nameof(type), type, null);
+            static string TypeName(RemoteValueType type) {
+                switch (type) {
+                    case RemoteValueType.Bool:   return "bool";
+                    case RemoteValueType.Int:    return "int";
+                    case RemoteValueType.Float:  return "float";
+                    case RemoteValueType.String: return "string";
+                    case RemoteValueType.Json:   return "string";
+                    default:                     throw new System.ArgumentOutOfRangeException(nameof(type), type, null);
+                }
             }
         }
 

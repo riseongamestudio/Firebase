@@ -66,137 +66,148 @@ namespace RiseOn.Firebase.RemoteConfig {
 #if HAS_FIREBASE_SDK
             RunAsync(current).Forget();
 #endif
+
+#if ((HAS_FIREBASE_SDK))
+            static async UniTaskVoid RunAsync(Attempt attempt) {
+                await FirebaseInit.WaitUntilCompleteAsync();
+                attempt.Result.TrySetResult(await AttemptAsync());
+
+                static async UniTask<RemoteConfigInitResult> AttemptAsync() {
+                    FirebaseRemoteConfigSettings settings;
+                    FirebaseRemoteConfig         config   = null;
+                    var                          fetching = false;
+                    try {
+                        settings = FirebaseRemoteConfigSettings.Load();
+                        config   = FirebaseRemoteConfig.DefaultInstance;
+                        if (!configured) {
+                            await config.SetDefaultsAsync(RemoteValues.All.ToDictionary(value => value.Key, value => (object)Default(settings, value.Key)));
+                            await config.SetConfigSettingsAsync(new ConfigSettings {
+                                FetchTimeoutInMilliseconds         = (ulong)settings.FetchTimeoutSeconds * 1000
+                              , MinimumFetchIntervalInMilliseconds = (ulong)FetchInterval(settings).TotalMilliseconds
+                            });
+                            configured = true;
+                        }
+
+                        switch (settings.Loading) {
+                            case RemoteConfigLoading.WaitForFetch:
+                                fetching = true;
+                                await config.FetchAsync(FetchInterval(settings));
+                                fetching = false;
+                                await config.ActivateAsync();
+                                break;
+                            case RemoteConfigLoading.NextLaunch:
+                                await config.ActivateAsync();
+                                break;
+                            default:
+                                throw new ArgumentOutOfRangeException(nameof(settings.Loading), settings.Loading, null);
+                        }
+                    } catch (Exception e) {
+                        await UniTask.SwitchToMainThread();
+                        // The fetch faults with an empty FirebaseException; the reason is in the config info, which holds an earlier
+                        // fetch's for any other failure.
+                        var reason = fetching ? config.Info.LastFetchFailureReason : FetchFailureReason.Error;
+                        var cause  = $"{reason}{(string.IsNullOrEmpty(e.Message) ? "" : ": " + e.Message)}";
+                        Debug.LogError($"{nameof(RemoteConfigInit)}: loading failed ({cause}); waiting for a retry or continue");
+                        return new RemoteConfigInitFailed(e, reason is FetchFailureReason.Throttled, RetryAsync, () => ContinueAsync(config));
+                    }
+
+                    await UniTask.SwitchToMainThread();
+                    Complete(config);
+                    if (settings.Loading is RemoteConfigLoading.NextLaunch) FetchForNextLaunchAsync(config, FetchInterval(settings)).Forget();
+                    return new RemoteConfigInitSucceeded();
+
+                    // Nothing waits on it: a failure only means the next launch keeps today's values and fetches again.
+                    static async UniTaskVoid FetchForNextLaunchAsync(FirebaseRemoteConfig config, TimeSpan interval) {
+                        try {
+                            await config.FetchAsync(interval);
+                            await UniTask.SwitchToMainThread();
+                            Debug.Log($"{nameof(RemoteConfigInit)}: fetched for the next launch");
+                        } catch (Exception) {
+                            await UniTask.SwitchToMainThread();
+                            Debug.LogWarning($"{nameof(RemoteConfigInit)}: fetch for the next launch failed ({config.Info.LastFetchFailureReason})");
+                        }
+                    }
+
+                    // The retrying caller owns the new run, so nobody can pop it.
+                    static UniTask<RemoteConfigInitResult> RetryAsync() {
+                        current = new Attempt { Popped = true };
+                        RunAsync(current).Forget();
+                        return current.Result.Task;
+                    }
+
+                    static async UniTask ContinueAsync(FirebaseRemoteConfig config) {
+                        // Without an instance every value already holds its in-app default.
+                        if (config == null) {
+                            await UniTask.SwitchToMainThread();
+                            completion.TrySetResult();
+                            return;
+                        }
+
+                        // A fetch from an earlier launch may wait unactivated.
+                        try {
+                            await config.ActivateAsync();
+                        } catch (Exception e) {
+                            Debug.LogWarning($"{nameof(RemoteConfigInit)}: activating stored values failed ({e.Message})");
+                        }
+
+                        await UniTask.SwitchToMainThread();
+                        Complete(config);
+                    }
+
+                    static string Default(FirebaseRemoteConfigSettings settings, string key) {
+                        return settings.Parameters.First(parameter => parameter.Key == key).DefaultValue ?? "";
+                    }
+
+                    static TimeSpan FetchInterval(FirebaseRemoteConfigSettings settings) {
+                        return TimeSpan.FromMinutes(Debug.isDebugBuild ? settings.DevelopmentMinimumFetchIntervalMinutes : settings.MinimumFetchIntervalMinutes);
+                    }
+                }
+
+                static void Complete(FirebaseRemoteConfig config) {
+                    foreach (var value in RemoteValues.All) value.Set(Read(config, value.Key));
+
+                    Debug.Log($"{nameof(RemoteConfigInit)}: ready ({config.Info.LastFetchStatus}, fetched {config.Info.FetchTime:u})");
+                    completion.TrySetResult();
+
+                    if (listening == null && RemoteValues.All.Any(value => value.IsLive)) {
+                        listening = config;
+                        config.OnConfigUpdateListener += OnConfigUpdate;
+                    }
+                }
+            }
+#endif
         }
 
 #if HAS_FIREBASE_SDK
-        private static async UniTaskVoid RunAsync(Attempt attempt) {
-            await FirebaseInit.WaitUntilCompleteAsync();
-            attempt.Result.TrySetResult(await AttemptAsync());
-        }
-
-        private static async UniTask<RemoteConfigInitResult> AttemptAsync() {
-            FirebaseRemoteConfigSettings settings;
-            FirebaseRemoteConfig         config   = null;
-            var                          fetching = false;
-            try {
-                settings = FirebaseRemoteConfigSettings.Load();
-                config   = FirebaseRemoteConfig.DefaultInstance;
-                if (!configured) {
-                    await config.SetDefaultsAsync(RemoteValues.All.ToDictionary(value => value.Key, value => (object)Default(settings, value.Key)));
-                    await config.SetConfigSettingsAsync(new ConfigSettings {
-                        FetchTimeoutInMilliseconds         = (ulong)settings.FetchTimeoutSeconds * 1000
-                      , MinimumFetchIntervalInMilliseconds = (ulong)FetchInterval(settings).TotalMilliseconds
-                    });
-                    configured = true;
-                }
-
-                switch (settings.Loading) {
-                    case RemoteConfigLoading.WaitForFetch:
-                        fetching = true;
-                        await config.FetchAsync(FetchInterval(settings));
-                        fetching = false;
-                        await config.ActivateAsync();
-                        break;
-                    case RemoteConfigLoading.NextLaunch:
-                        await config.ActivateAsync();
-                        break;
-                    default:
-                        throw new ArgumentOutOfRangeException(nameof(settings.Loading), settings.Loading, null);
-                }
-            } catch (Exception e) {
-                await UniTask.SwitchToMainThread();
-                // The fetch faults with an empty FirebaseException; the reason is in the config info, which holds an earlier
-                // fetch's for any other failure.
-                var reason = fetching ? config.Info.LastFetchFailureReason : FetchFailureReason.Error;
-                var cause  = $"{reason}{(string.IsNullOrEmpty(e.Message) ? "" : ": " + e.Message)}";
-                Debug.LogError($"{nameof(RemoteConfigInit)}: loading failed ({cause}); waiting for a retry or continue");
-                return new RemoteConfigInitFailed(e, reason is FetchFailureReason.Throttled, RetryAsync, () => ContinueAsync(config));
-            }
-
-            await UniTask.SwitchToMainThread();
-            Complete(config);
-            if (settings.Loading is RemoteConfigLoading.NextLaunch) FetchForNextLaunchAsync(config, FetchInterval(settings)).Forget();
-            return new RemoteConfigInitSucceeded();
-        }
-
-        // Nothing waits on it: a failure only means the next launch keeps today's values and fetches again.
-        private static async UniTaskVoid FetchForNextLaunchAsync(FirebaseRemoteConfig config, TimeSpan interval) {
-            try {
-                await config.FetchAsync(interval);
-                await UniTask.SwitchToMainThread();
-                Debug.Log($"{nameof(RemoteConfigInit)}: fetched for the next launch");
-            } catch (Exception) {
-                await UniTask.SwitchToMainThread();
-                Debug.LogWarning($"{nameof(RemoteConfigInit)}: fetch for the next launch failed ({config.Info.LastFetchFailureReason})");
-            }
-        }
-
-        // The retrying caller owns the new run, so nobody can pop it.
-        private static UniTask<RemoteConfigInitResult> RetryAsync() {
-            current = new Attempt { Popped = true };
-            RunAsync(current).Forget();
-            return current.Result.Task;
-        }
-
-        private static async UniTask ContinueAsync(FirebaseRemoteConfig config) {
-            // Without an instance every value already holds its in-app default.
-            if (config == null) {
-                await UniTask.SwitchToMainThread();
-                completion.TrySetResult();
-                return;
-            }
-
-            // A fetch from an earlier launch may wait unactivated.
-            try {
-                await config.ActivateAsync();
-            } catch (Exception e) {
-                Debug.LogWarning($"{nameof(RemoteConfigInit)}: activating stored values failed ({e.Message})");
-            }
-
-            await UniTask.SwitchToMainThread();
-            Complete(config);
-        }
-
-        private static void Complete(FirebaseRemoteConfig config) {
-            foreach (var value in RemoteValues.All) value.Set(Read(config, value.Key));
-
-            Debug.Log($"{nameof(RemoteConfigInit)}: ready ({config.Info.LastFetchStatus}, fetched {config.Info.FetchTime:u})");
-            completion.TrySetResult();
-
-            if (listening == null && RemoteValues.All.Any(value => value.IsLive)) {
-                listening = config;
-                config.OnConfigUpdateListener += OnConfigUpdate;
-            }
-        }
 
         // Firebase raises this off Unity's thread; the keys are copied before switching.
         private static void OnConfigUpdate(object sender, ConfigUpdateEventArgs args) {
             ApplyUpdateAsync(args.Error, args.UpdatedKeys?.ToArray() ?? Array.Empty<string>()).Forget();
-        }
 
-        private static async UniTaskVoid ApplyUpdateAsync(RemoteConfigError error, string[] keys) {
-            await UniTask.SwitchToMainThread();
-            if (listening == null) return;
+            static async UniTaskVoid ApplyUpdateAsync(RemoteConfigError error, string[] keys) {
+                await UniTask.SwitchToMainThread();
+                if (listening == null) return;
 
-            if (error is not RemoteConfigError.None) {
-                Debug.LogWarning($"{nameof(RemoteConfigInit)}: real-time updates failed ({error})");
-                return;
+                if (error is not RemoteConfigError.None) {
+                    Debug.LogWarning($"{nameof(RemoteConfigInit)}: real-time updates failed ({error})");
+                    return;
+                }
+
+                var updated = new HashSet<string>(keys);
+                var live    = RemoteValues.All.Where(value => value.IsLive && updated.Contains(value.Key)).ToArray();
+                if (live.Length == 0) return;
+
+                var config = listening;
+                try {
+                    await config.ActivateAsync();
+                } catch (Exception e) {
+                    Debug.LogWarning($"{nameof(RemoteConfigInit)}: activating an update failed ({e.Message})");
+                    return;
+                }
+
+                await UniTask.SwitchToMainThread();
+                foreach (var value in live) value.Set(Read(config, value.Key));
             }
-
-            var updated = new HashSet<string>(keys);
-            var live    = RemoteValues.All.Where(value => value.IsLive && updated.Contains(value.Key)).ToArray();
-            if (live.Length == 0) return;
-
-            var config = listening;
-            try {
-                await config.ActivateAsync();
-            } catch (Exception e) {
-                Debug.LogWarning($"{nameof(RemoteConfigInit)}: activating an update failed ({e.Message})");
-                return;
-            }
-
-            await UniTask.SwitchToMainThread();
-            foreach (var value in live) value.Set(Read(config, value.Key));
         }
 
         // A key neither the defaults nor a fetch gave reads as a static empty value; null keeps the in-app default.
@@ -205,13 +216,6 @@ namespace RiseOn.Firebase.RemoteConfig {
             return value.Source is ValueSource.StaticValue ? null : value.StringValue;
         }
 
-        private static string Default(FirebaseRemoteConfigSettings settings, string key) {
-            return settings.Parameters.First(parameter => parameter.Key == key).DefaultValue ?? "";
-        }
-
-        private static TimeSpan FetchInterval(FirebaseRemoteConfigSettings settings) {
-            return TimeSpan.FromMinutes(Debug.isDebugBuild ? settings.DevelopmentMinimumFetchIntervalMinutes : settings.MinimumFetchIntervalMinutes);
-        }
 #endif
 
         private sealed class Attempt {

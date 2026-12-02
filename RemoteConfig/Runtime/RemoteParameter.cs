@@ -15,29 +15,29 @@ namespace RiseOn.Firebase.RemoteConfig {
     internal sealed class RemoteParameter {
         [SerializeField]
         [Tooltip("The number of the parameter's enum member: random, so parameters two branches add do not meet on one number, and kept, so enum fields keep their value when keys are renamed or removed.")]
-        private int id;
+        internal int id;
 
         [SerializeField]
         [Tooltip("The key in the Firebase console: a letter or underscore, then letters, digits or underscores.")]
-        private string key = "";
+        internal string key = "";
 
         [SerializeField]
-        private RemoteValueType type;
+        internal RemoteValueType type;
 
         [SerializeField]
         [Tooltip("The in-app default, used until the first fetch activates, when a fetch fails, and for keys the console does not have. Written in invariant culture.")]
-        private string defaultValue = "";
+        internal string defaultValue = "";
 
         [SerializeField]
-        private string description = "";
+        internal string description = "";
 
         [SerializeField]
         [Tooltip("The parameter group in the Firebase console; empty for none.")]
-        private string group = "";
+        internal string group = "";
 
         [SerializeField]
         [Tooltip("Takes a value published while the game runs; otherwise the value stays the one of launch until the next launch.")]
-        private bool live;
+        internal bool live;
 
         public int Id { get => id; internal set => id = value; }
         public string Key { get => key; set => key = value; }

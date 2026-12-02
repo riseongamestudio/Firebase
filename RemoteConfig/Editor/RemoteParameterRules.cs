@@ -85,36 +85,39 @@ namespace RiseOn.Firebase.RemoteConfig.Editor {
             }
         }
 
-        /// <summary>Everything that stops the parameters from working or from being pushed, one line each.</summary>
-        public static List<string> Problems(FirebaseRemoteConfigSettings settings) {
-            var problems   = new List<string>();
-            var parameters = settings.Parameters;
-
-            if (parameters.Count > MaxParameters) problems.Add($"Firebase allows {MaxParameters} parameters; there are {parameters.Count}.");
-
-            foreach (var parameter in parameters) {
-                // The names a valid key can have that C# refuses where the generator puts them, whatever the escape.
-                if (parameter.Key == "value__") problems.Add("C# keeps value__ for itself in every enum, so RemoteKey cannot have it.");
-                if (parameter.Key == nameof(RemoteKeys)) problems.Add("RemoteKeys cannot have a property of its own name, so no key can be RemoteKeys.");
-                if (!IsValidKey(parameter.Key)) problems.Add($"\"{parameter.Key}\" is not a valid key: a letter or underscore, then letters, digits or underscores.");
-
-                var valueProblem = CheckValue(parameter.Type, parameter.DefaultValue ?? "");
-                if (valueProblem != null) problems.Add($"{parameter.Key}: the default {valueProblem}.");
+        internal sealed class Issue {
+            public readonly string Message;
+            public readonly int Index;
+            public readonly string Field;
+            public Issue(string message, int index, string field) {
+                Message = message;
+                Index = index;
+                Field = field;
             }
+        }
 
-            problems.AddRange(parameters
-                .GroupBy(parameter => parameter.Key)
-                .Where(group => group.Count() > 1)
-                .Select(group => $"The key {group.Key} is used {group.Count()} times."));
-            // NewId never repeats an id of the list it adds to, so only two branches meet here, under one in a hundred
-            // thousand for 200 parameters. Each id may be saved in enum fields on its branch, so only a person can
-            // tell which parameter keeps it.
-            problems.AddRange(parameters
-                .Where(parameter => parameter.Id > 0)
-                .GroupBy(parameter => parameter.Id)
-                .Where(group => group.Count() > 1)
-                .Select(group => $"Keys {string.Join(", ", group.Select(parameter => parameter.Key))} share the id {group.Key}. Remove the one serialized enum fields do not mean and add it again for a new id."));
-            return problems;
+        public static List<string> Problems(FirebaseRemoteConfigSettings settings) {
+            return Issues(settings).Select(issue => issue.Message).ToList();
+        }
+
+        /// <summary>Validation issues with the serialized parameter and field the Edit button reaches.</summary>
+        internal static List<Issue> Issues(FirebaseRemoteConfigSettings settings) {
+            var issues = new List<Issue>();
+            var parameters = settings.Parameters;
+            if (parameters.Count > MaxParameters) issues.Add(new Issue($"Firebase allows {MaxParameters} parameters; there are {parameters.Count}.", MaxParameters, nameof(RemoteParameter.key)));
+            var keys = new HashSet<string>(StringComparer.Ordinal);
+            var ids = new HashSet<int>();
+            for (var i = 0; i < parameters.Count; i++) {
+                var parameter = parameters[i];
+                if (parameter.Key == "value__") issues.Add(new Issue("C# keeps value__ for itself in every enum, so RemoteKey cannot have it.", i, nameof(RemoteParameter.key)));
+                if (parameter.Key == nameof(RemoteKeys)) issues.Add(new Issue("RemoteKeys cannot have a property of its own name.", i, nameof(RemoteParameter.key)));
+                if (!IsValidKey(parameter.Key)) issues.Add(new Issue($"\"{parameter.Key}\" is not a valid key: a letter or underscore, then letters, digits or underscores.", i, nameof(RemoteParameter.key)));
+                var valueProblem = CheckValue(parameter.Type, parameter.DefaultValue ?? "");
+                if (valueProblem != null) issues.Add(new Issue($"{parameter.Key}: the default {valueProblem}.", i, nameof(RemoteParameter.defaultValue)));
+                if (!keys.Add(parameter.Key)) issues.Add(new Issue($"The key {parameter.Key} is used more than once.", i, nameof(RemoteParameter.key)));
+                if (parameter.Id > 0 && !ids.Add(parameter.Id)) issues.Add(new Issue($"{parameter.Key} shares id {parameter.Id} with another key. Remove the one serialized enum fields do not mean and add it again for a new id.", i, nameof(RemoteParameter.key)));
+            }
+            return issues;
         }
     }
 }

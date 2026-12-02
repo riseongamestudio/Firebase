@@ -4,6 +4,39 @@ Mọi thay đổi đáng kể của `com.riseon.firebase.remoteconfig` được 
 [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/), đánh số theo
 [Semantic Versioning](https://semver.org/lang/vi/).
 
+## [Unreleased]
+
+### Đồng bộ chung
+
+- Người dùng mở tài liệu package anh em qua liên kết GitHub đầy đủ khi đọc README trong tarball cài độc lập.
+
+- Người bảo trì dùng launcher, checklist và workflow lint/release cùng revision UPM có kiểm SHA/digest. Dev chạy `python tools/riseon.py check` theo CONTRIBUTING; repo nguồn giữ tooling ngoài archive package.
+
+- Người dùng tra repository nguồn từ metadata package và cài đúng version của manifest trong ví dụ README. Người bảo trì kiểm bytes C# trong worktree, Git blob và archive trước khi phát hành; version giữ nguyên tới bước phát hành.
+
+### Đổi
+
+- Dev dùng Firebase Core và Utils từ 3.0.0; nâng dependency tối thiểu trước khi
+  dùng các công cụ Editor của package.
+- Dev preview caller renames rồi chọn Refactor riêng trước Apply; Apply, Pull và
+  import chỉ ghi file key, không tự sửa script. Dev cần sửa caller còn lại trước compile.
+
+### Sửa
+
+- REST nhận và giải nén gzip/deflate; GET thiếu ETag hoặc PUT không có ETag hợp lệ
+  dừng thao tác. Xung đột 409/412 yêu cầu dev Refresh, không dùng `If-Match: *`.
+- Snapshot Pull/Push gắn project, hướng, revision local và cách truy cập; Refresh
+  bắt đầu hoặc lỗi xóa dữ liệu cũ, thay đổi context chặn thao tác đang chờ.
+- Cập nhật key trong cùng group giữ description và metadata khác; di chuyển/xóa
+  key giữ metadata nhóm trong suốt batch Push, rồi dọn nhóm còn rỗng sau batch.
+- Dev bấm Edit ở lỗi đầu trang để tới Key/Default; Alt+click Parameters và dòng
+  tham số truyền trạng thái xuống con. Xóa key có usage cần xác nhận danh sách nơi dùng,
+  kể cả scene đang sửa, scene chưa lưu và Prefab Stage; dev không cần lưu trước khi kiểm.
+- Editor dùng `nameof` cho field serialize, giữ tên field và GUID. XML giữ trọn câu;
+  helper một caller là static local function cuối caller.
+- Source `.cs` của package giữ BOM, CRLF và không newline cuối trong Git/archive;
+  `.gitattributes` ngăn Git đổi bytes khi dev add file.
+
 ## [3.0.0] - 2026-11-28
 
 ### Thêm
