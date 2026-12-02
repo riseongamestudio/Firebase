@@ -55,7 +55,7 @@ namespace RiseOn.Firebase.Editor {
 
             var form = new FormUrlEncodedContent(new Dictionary<string, string> {
                 ["grant_type"] = "urn:ietf:params:oauth:grant-type:jwt-bearer"
-              , ["assertion"]  = SignAssertion(scope)
+              , ["assertion"]  = SignAssertion(this, scope)
             });
             using var response = await http.PostAsync(TokenUri, form);
             var body = await response.Content.ReadAsStringAsync();
@@ -71,27 +71,28 @@ namespace RiseOn.Firebase.Editor {
             var expiry = DateTime.UtcNow.AddSeconds(Convert.ToDouble(json["expires_in"]));
             tokens[cacheKey] = (token, expiry);
             return token;
+
+            static string SignAssertion(ServiceAccountKey context, string scope) {
+                var now    = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+                var header = Base64Url(Encoding.UTF8.GetBytes(Json.Serialize(new Dictionary<string, object> { ["alg"] = "RS256", ["typ"] = "JWT" })));
+                var claims = Base64Url(Encoding.UTF8.GetBytes(Json.Serialize(new Dictionary<string, object> {
+                    ["iss"]   = context.ClientEmail
+                  , ["scope"] = scope
+                  , ["aud"]   = context.TokenUri
+                  , ["iat"]   = now
+                  , ["exp"]   = now + 3600
+                })));
+
+                var signed = header + "." + claims;
+                using var key = RSA.Create();
+                key.ImportParameters(context.rsa);
+                return signed + "." + Base64Url(key.SignData(Encoding.ASCII.GetBytes(signed), HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1));
+
+                static string Base64Url(byte[] bytes) {
+                    return Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+                }
+            }
         }
 
-        private string SignAssertion(string scope) {
-            var now    = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
-            var header = Base64Url(Encoding.UTF8.GetBytes(Json.Serialize(new Dictionary<string, object> { ["alg"] = "RS256", ["typ"] = "JWT" })));
-            var claims = Base64Url(Encoding.UTF8.GetBytes(Json.Serialize(new Dictionary<string, object> {
-                ["iss"]   = ClientEmail
-              , ["scope"] = scope
-              , ["aud"]   = TokenUri
-              , ["iat"]   = now
-              , ["exp"]   = now + 3600
-            })));
-
-            var signed = header + "." + claims;
-            using var key = RSA.Create();
-            key.ImportParameters(rsa);
-            return signed + "." + Base64Url(key.SignData(Encoding.ASCII.GetBytes(signed), HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1));
-        }
-
-        private static string Base64Url(byte[] bytes) {
-            return Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
-        }
     }
 }

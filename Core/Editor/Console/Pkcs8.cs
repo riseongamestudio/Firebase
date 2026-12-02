@@ -52,14 +52,14 @@ namespace RiseOn.Firebase.Editor {
               , DQ       = Pad(dq, half)
               , InverseQ = Pad(inverseQ, half)
             };
-        }
 
-        private static byte[] Pad(byte[] value, int length) {
-            if (value.Length >= length) return value;
+            static byte[] Pad(byte[] value, int length) {
+                if (value.Length >= length) return value;
 
-            var padded = new byte[length];
-            Buffer.BlockCopy(value, 0, padded, length - value.Length, value.Length);
-            return padded;
+                var padded = new byte[length];
+                Buffer.BlockCopy(value, 0, padded, length - value.Length, value.Length);
+                return padded;
+            }
         }
 
         private sealed class Reader {
@@ -74,13 +74,23 @@ namespace RiseOn.Firebase.Editor {
                 if (position >= data.Length || data[position] != tag) throw new FormatException($"Expected DER tag 0x{tag:X2} at {position}");
                 position++;
 
-                var length = ReadLength();
+                var length = ReadLength(this);
                 if (position + length > data.Length) throw new FormatException("DER value runs past the end of the key");
 
                 var value = new byte[length];
                 Buffer.BlockCopy(data, position, value, 0, length);
                 position += length;
                 return value;
+
+                static int ReadLength(Reader context) {
+                    int first = context.data[context.position++];
+                    if (first < 0x80) return first;
+
+                    var count  = first & 0x7F;
+                    var length = 0;
+                    for (var i = 0; i < count; i++) length = (length << 8) | context.data[context.position++];
+                    return length;
+                }
             }
 
             // Unsigned big-endian, without the sign byte DER adds before a high bit.
@@ -95,15 +105,6 @@ namespace RiseOn.Firebase.Editor {
                 return trimmed;
             }
 
-            private int ReadLength() {
-                int first = data[position++];
-                if (first < 0x80) return first;
-
-                var count  = first & 0x7F;
-                var length = 0;
-                for (var i = 0; i < count; i++) length = (length << 8) | data[position++];
-                return length;
-            }
         }
     }
 }

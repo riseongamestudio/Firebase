@@ -6,8 +6,8 @@ load, game không phải gọi gì. Package nào dùng Firebase thì
 `await FirebaseInit.WaitUntilCompleteAsync()`.
 
 Package `com.riseon.firebase`, namespace `RiseOn.Firebase`. Chạy trên Android, iOS
-và trong Editor. Game vẫn build được cho nền tảng khác (WebGL, desktop), nhưng ở đó
-Firebase không chạy, xem [Nền tảng khác](#nền-tảng-khác).
+và trong Editor. Dev chỉ build player Android hoặc iOS; pack dừng build nền tảng
+khác, xem [Nền tảng khác](#nền-tảng-khác).
 
 ## Mục lục
 
@@ -20,6 +20,9 @@ Firebase không chạy, xem [Nền tảng khác](#nền-tảng-khác).
 - [Cài đặt của project](#cài-đặt-của-project)
 - [App Check](#app-check)
 - [Truy cập console](#truy-cập-console)
+- [Tổng quan](#tổng-quan)
+- [Hướng dẫn nhanh](#hướng-dẫn-nhanh)
+- [Thành phần](#thành-phần)
 - [Lịch sử thay đổi](#lịch-sử-thay-đổi)
 - [Giấy phép](#giấy-phép)
 
@@ -30,7 +33,7 @@ Firebase không chạy, xem [Nền tảng khác](#nền-tảng-khác).
 | Unity 6000.3 | | Bản đang dùng để phát triển |
 | [Odin Inspector](https://odininspector.com) | Cài tay từ Asset Store | Các mục của trang cài đặt |
 | `com.google.firebase.app` 13.17.0 | Tự cài theo `package.json`, từ registry RiseOn | Firebase SDK |
-| `com.riseon.utils` 2.1.0 | Tự cài theo `package.json` | Các mục của trang cài đặt |
+| `com.riseon.utils` 3.0.0 | Tự cài theo `package.json` | Các mục của trang cài đặt |
 | `com.cysharp.unitask` 2.5.11 | Tự cài theo `package.json`, từ OpenUPM | Các hàm `async` |
 | `com.google.firebase.app-check` | Registry RiseOn, cài khi dùng App Check (trang cài đặt có nút cài) | [App Check](#app-check) |
 | `google-services.json`, `GoogleService-Info.plist` | Firebase console, Project settings > Your apps; đặt ở bất kỳ đâu trong `Assets` | Firebase biết project nào |
@@ -48,6 +51,7 @@ project trước. Thiếu Odin thì project báo một lỗi từ `RiseOn.Fireba
 registry nào khai scope cụ thể hơn được ưu tiên, nên các gói `com.google.firebase`
 lấy từ registry RiseOn dù OpenUPM khai `com.google`.
 
+<!-- riseon:self-install -->
 ```json
 {
   "scopedRegistries": [
@@ -63,10 +67,11 @@ lấy từ registry RiseOn dù OpenUPM khai `com.google`.
     }
   ],
   "dependencies": {
-    "com.riseon.firebase": "1.0.4"
+    "com.riseon.firebase": "2.0.0"
   }
 }
 ```
+<!-- /riseon:self-install -->
 
 **Git URL**: phụ thuộc vẫn lấy theo version từ registry, nên manifest cần đủ các
 registry như ví dụ trên, vì SDK Firebase chỉ có trên registry RiseOn. Rồi
@@ -77,6 +82,10 @@ https://github.com/riseongamestudio/Firebase.git?path=/Core
 ```
 
 **Thư mục local**: `"com.riseon.firebase": "file:D:/path/to/Firebase/Core"`.
+
+## Tổng quan
+
+Dev cài Core để khởi động app Firebase mặc định, áp App Check và nhận lỗi khởi động tại một nơi trong game. Module Firebase chờ `FirebaseInit.WaitUntilCompleteAsync()` trước khi gọi SDK.
 
 ## Luồng
 
@@ -93,7 +102,9 @@ từ bước 1 nếu chính bước 1 lỗi. Bản build không gặp lỗi thi�
 file làm cho app khác: build dừng trước khi ra bản. Play mode trong Editor không có
 bước chặn đó; trang cài đặt báo đỏ lỗi này ở đầu trang.
 
-## Dùng trong game
+## Hướng dẫn nhanh
+
+<a id="dùng-trong-game"></a>
 
 ```csharp
 using RiseOn.Firebase;
@@ -143,25 +154,15 @@ chạy được trên những máy như vậy thì chọn module theo bảng ở
 
 ## Nền tảng khác
 
-Trên WebGL và bản build desktop, Firebase không chạy: SDK Firebase cho Unity không có
-bản WebGL, còn SDK desktop chỉ là bản beta dành cho lúc phát triển. Game không phải gỡ
-pack hay bọc code gọi pack bằng `#if` để build cho các nền tảng này:
+Dev chỉ build game dùng pack cho Android hoặc iOS. Prebuild ném
+`BuildFailedException` trên WebGL, desktop và các target khác. Editor vẫn dùng SDK
+desktop để thử tính năng trong Play mode. Muốn build target khác, dev phải gỡ
+Firebase cùng các package phụ thuộc khỏi project đó.
 
-- Lúc build, pack ghi một cảnh báo trong Console, build vẫn ra. Các kiểm tra build của
-  `com.riseon.firebase` (file cấu hình, asset settings, App Check) chỉ chạy khi build
-  Android và iOS; kiểm tra của Remote Config chạy trên mọi nền tảng.
-- Lúc chạy, `FirebaseInit` ghi một lỗi vào log rồi hoàn thành ngay, nên không bên nào
-  chờ mãi. `PopResultAsync()` trả `FirebaseInitUnsupported`, không có gì để thử lại.
-- Pack dùng Firebase đứng yên: Remote Config giữ giá trị mặc định trong app, Analytics
-  không gửi gì.
-
-API của pack không dùng kiểu của SDK Firebase, nên code game gọi pack compile được trên
-mọi nền tảng. Code game gọi thẳng SDK Firebase (namespace `Firebase.*`) thì:
-
-- bọc code đó trong `#if UNITY_ANDROID || UNITY_IOS || UNITY_EDITOR`, vì bản build
-  WebGL không có SDK;
-- lúc chạy, chỉ gọi SDK khi `FirebaseInit.IsSupported` là `true`: bản build desktop có
-  SDK nhưng pack không khởi động Firebase ở đó.
+`FirebaseInit.IsSupported` vẫn cho code biết runtime có nằm trong hợp đồng hỗ trợ.
+Dev gọi SDK trực tiếp sau `await FirebaseInit.WaitUntilCompleteAsync()`; gate này
+chỉ mở khi khởi động thành công trên nền tảng hỗ trợ. Thiếu SDK App Check khi đã bật
+App Check làm attempt thất bại và giữ gate chờ; dev cài SDK trước khi thử lại.
 
 ## Cài đặt của project
 
@@ -225,7 +226,7 @@ từ chối.
 ## Truy cập console
 
 Công cụ Editor cần vào project trên Firebase console (như Pull và Push của
-[Remote Config](../RemoteConfig/README.md#kéo-và-đẩy-với-firebase-console)) dùng cách
+[Remote Config](https://github.com/riseongamestudio/Firebase/blob/main/RemoteConfig/README.md#kéo-và-đẩy-với-firebase-console)) dùng cách
 chọn ở ô **Access**, mục **Console access** cuối trang Firebase. Project là project
 trong file cấu hình. Lựa chọn lưu trong `UserSettings/` của từng người nên
 không vào git:
@@ -237,6 +238,14 @@ không vào git:
 
 File key của service account thuộc project khác project trong file cấu hình thì
 trang cảnh báo.
+
+## Thành phần
+
+| Thành phần | Dành cho |
+|---|---|
+| [FirebaseInit](Runtime/FirebaseInit.cs) | Module chờ Firebase và game xử lý retry |
+| [Kết quả khởi động](Runtime/FirebaseInitResult.cs) | Game phân biệt thành công, lỗi và unsupported |
+| [FirebaseSettings](Runtime/FirebaseSettings.cs) | Dev cấu hình App Check và log level |
 
 ## Lịch sử thay đổi
 

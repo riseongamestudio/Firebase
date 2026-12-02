@@ -25,19 +25,19 @@ namespace RiseOn.Firebase {
 
         [SerializeField]
         [Tooltip("How much the Firebase SDK logs. Info is the SDK's own default.")]
-        private FirebaseLogLevel logLevel = FirebaseLogLevel.Info;
+        internal FirebaseLogLevel logLevel = FirebaseLogLevel.Info;
 
         [SerializeField]
         [Tooltip("Attest the app with App Check (needs the com.google.firebase.app-check package). Enforce it in the Firebase console only once the builds that send tokens are out.")]
-        private bool appCheck;
+        internal bool appCheck;
 
         [SerializeField, LabelText("iOS Provider")]
         [Tooltip("App Attest needs iOS 14 and the App Attest capability; DeviceCheck works on every iOS version the SDK supports.")]
-        private AppCheckIOSProvider appCheckIOSProvider = AppCheckIOSProvider.AppAttest;
+        internal AppCheckIOSProvider appCheckIOSProvider = AppCheckIOSProvider.AppAttest;
 
         [SerializeField, LabelText("Debug in Dev Builds")]
         [Tooltip("Development builds use the debug provider: each device logs a debug token to register in the Firebase console. The Editor always uses it.")]
-        private bool appCheckDebugInDevelopmentBuilds = true;
+        internal bool appCheckDebugInDevelopmentBuilds = true;
 
         public FirebaseLogLevel LogLevel => logLevel;
         public bool AppCheck => appCheck;

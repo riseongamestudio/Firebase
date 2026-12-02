@@ -43,8 +43,53 @@ namespace RiseOn.Firebase.Editor {
         private static FirebaseConfigFile android;
         private static FirebaseConfigFile ios;
 
-        public static FirebaseConfigFile Android => android ??= ReadAndroid(Find(AndroidFileName));
-        public static FirebaseConfigFile IOS => ios ??= ReadIOS(Find(IOSFileName));
+        public static FirebaseConfigFile Android {
+            get {
+                return android ??= ReadAndroid(Find(AndroidFileName));
+
+                static FirebaseConfigFile ReadAndroid(string[] paths) {
+                    if (paths.Length != 1) return new FirebaseConfigFile(paths, null, null, null);
+
+                    var path = paths[0];
+
+                    try {
+                        var root      = (Dictionary<string, object>)Json.Deserialize(File.ReadAllText(path));
+                        var info      = (Dictionary<string, object>)root["project_info"];
+                        var projectId = (string)info["project_id"];
+                        var packages  = ((List<object>)root["client"])
+                            .Cast<Dictionary<string, object>>()
+                            .Select(client => (string)((Dictionary<string, object>)((Dictionary<string, object>)client["client_info"])["android_client_info"])["package_name"])
+                            .ToArray();
+                        return new FirebaseConfigFile(paths, projectId, packages, null);
+                    } catch (Exception e) {
+                        return new FirebaseConfigFile(paths, null, null, e.Message);
+                    }
+                }
+            }
+        }
+        public static FirebaseConfigFile IOS {
+            get {
+                return ios ??= ReadIOS(Find(IOSFileName));
+
+                static FirebaseConfigFile ReadIOS(string[] paths) {
+                    if (paths.Length != 1) return new FirebaseConfigFile(paths, null, null, null);
+
+                    var path = paths[0];
+
+                    try {
+                        var dict   = XDocument.Load(path).Root!.Element("dict")!.Elements().ToArray();
+                        var values = new Dictionary<string, string>();
+                        for (var i = 0; i + 1 < dict.Length; i += 2) values[dict[i].Value] = dict[i + 1].Value;
+
+                        values.TryGetValue("PROJECT_ID", out var projectId);
+                        values.TryGetValue("BUNDLE_ID", out var bundleId);
+                        return new FirebaseConfigFile(paths, projectId, bundleId != null ? new[] { bundleId } : null, null);
+                    } catch (Exception e) {
+                        return new FirebaseConfigFile(paths, null, null, e.Message);
+                    }
+                }
+            }
+        }
 
         // Read again after any asset change, so the settings pages can show them every frame.
         [InitializeOnLoadMethod]
@@ -101,41 +146,5 @@ namespace RiseOn.Firebase.Editor {
                 .ToArray();
         }
 
-        private static FirebaseConfigFile ReadAndroid(string[] paths) {
-            if (paths.Length != 1) return new FirebaseConfigFile(paths, null, null, null);
-
-            var path = paths[0];
-
-            try {
-                var root      = (Dictionary<string, object>)Json.Deserialize(File.ReadAllText(path));
-                var info      = (Dictionary<string, object>)root["project_info"];
-                var projectId = (string)info["project_id"];
-                var packages  = ((List<object>)root["client"])
-                    .Cast<Dictionary<string, object>>()
-                    .Select(client => (string)((Dictionary<string, object>)((Dictionary<string, object>)client["client_info"])["android_client_info"])["package_name"])
-                    .ToArray();
-                return new FirebaseConfigFile(paths, projectId, packages, null);
-            } catch (Exception e) {
-                return new FirebaseConfigFile(paths, null, null, e.Message);
-            }
-        }
-
-        private static FirebaseConfigFile ReadIOS(string[] paths) {
-            if (paths.Length != 1) return new FirebaseConfigFile(paths, null, null, null);
-
-            var path = paths[0];
-
-            try {
-                var dict   = XDocument.Load(path).Root!.Element("dict")!.Elements().ToArray();
-                var values = new Dictionary<string, string>();
-                for (var i = 0; i + 1 < dict.Length; i += 2) values[dict[i].Value] = dict[i + 1].Value;
-
-                values.TryGetValue("PROJECT_ID", out var projectId);
-                values.TryGetValue("BUNDLE_ID", out var bundleId);
-                return new FirebaseConfigFile(paths, projectId, bundleId != null ? new[] { bundleId } : null, null);
-            } catch (Exception e) {
-                return new FirebaseConfigFile(paths, null, null, e.Message);
-            }
-        }
     }
 }

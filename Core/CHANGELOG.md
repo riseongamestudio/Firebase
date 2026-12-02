@@ -4,6 +4,33 @@ Mọi thay đổi đáng kể của `com.riseon.firebase` được ghi ở đây
 [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/), đánh số theo
 [Semantic Versioning](https://semver.org/lang/vi/).
 
+## [Unreleased]
+
+### Đồng bộ chung
+
+- Người dùng mở tài liệu package anh em qua liên kết GitHub đầy đủ khi đọc README trong tarball cài độc lập.
+
+- Người bảo trì dùng launcher, checklist và workflow lint/release cùng revision UPM có kiểm SHA/digest. Dev chạy `python tools/riseon.py check` theo CONTRIBUTING; repo nguồn giữ tooling ngoài archive package.
+
+- Người dùng tra repository nguồn từ metadata package và cài đúng version của manifest trong ví dụ README. Người bảo trì kiểm bytes C# trong worktree, Git blob và archive trước khi phát hành; version giữ nguyên tới bước phát hành.
+
+### Đổi
+
+- Dev chỉ build player Android hoặc iOS; prebuild dừng target khác. Khi nâng cấp,
+  dev gỡ Firebase và các package phụ thuộc khỏi project cần build WebGL/desktop.
+- Dev dùng Utils từ 3.0.0 để nhận helper Editor đã sửa; version package giữ nguyên
+  tới bước phát hành.
+
+### Sửa
+
+- App Check bật mà thiếu SDK làm attempt thất bại, không đánh dấu configured và
+  không mở gate `WaitUntilCompleteAsync`; dev cài SDK rồi retry.
+- Dev thấy cảnh báo truy cập console ở đầu trang cùng nút Browse. Các ô phụ thuộc
+  Access và App Check thụt một mức. Editor truy cập field bằng `nameof`, giữ key serialize.
+- Helper một nơi gọi nằm trong static local function của caller.
+- Source `.cs` của package giữ BOM, CRLF và không newline cuối trong Git/archive;
+  `.gitattributes` ngăn Git đổi bytes khi dev add file.
+
 ## [2.0.0] - 2026-11-28
 
 ### Thêm

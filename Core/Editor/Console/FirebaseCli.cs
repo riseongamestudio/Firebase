@@ -54,6 +54,13 @@ namespace RiseOn.Firebase.Editor {
             }
 
             return json.TryGetValue("result", out var result) ? result : null;
+
+            static string FirstLine(params string[] texts) {
+                return texts
+                    .SelectMany(text => text.Split('\n'))
+                    .Select(line => line.Trim())
+                    .FirstOrDefault(line => line.Length > 0) ?? "no output";
+            }
         }
 
         /// <summary>What the last <see cref="RefreshStatusAsync"/> found; null before the first one ends.</summary>
@@ -69,22 +76,22 @@ namespace RiseOn.Firebase.Editor {
             } finally {
                 IsRefreshingStatus = false;
             }
-        }
 
-        private static async UniTask<FirebaseCliStatus> GetStatusAsync() {
-            var (exitCode, version, _) = await RunAsync("--version");
-            if (exitCode != 0) return new FirebaseCliStatus(null, null);
+            static async UniTask<FirebaseCliStatus> GetStatusAsync() {
+                var (exitCode, version, _) = await RunAsync("--version");
+                if (exitCode != 0) return new FirebaseCliStatus(null, null);
 
-            try {
-                var accounts = await RunJsonAsync("login:list") as List<object>;
-                var account = accounts?
-                    .OfType<Dictionary<string, object>>()
-                    .Select(entry => entry.TryGetValue("user", out var user) ? user as Dictionary<string, object> : null)
-                    .Select(user => user != null && user.TryGetValue("email", out var email) ? email as string : null)
-                    .FirstOrDefault(email => email != null);
-                return new FirebaseCliStatus(version.Trim(), account);
-            } catch (FirebaseCliException) {
-                return new FirebaseCliStatus(version.Trim(), null);
+                try {
+                    var accounts = await RunJsonAsync("login:list") as List<object>;
+                    var account = accounts?
+                        .OfType<Dictionary<string, object>>()
+                        .Select(entry => entry.TryGetValue("user", out var user) ? user as Dictionary<string, object> : null)
+                        .Select(user => user != null && user.TryGetValue("email", out var email) ? email as string : null)
+                        .FirstOrDefault(email => email != null);
+                    return new FirebaseCliStatus(version.Trim(), account);
+                } catch (FirebaseCliException) {
+                    return new FirebaseCliStatus(version.Trim(), null);
+                }
             }
         }
 
@@ -134,11 +141,5 @@ namespace RiseOn.Firebase.Editor {
             return result;
         }
 
-        private static string FirstLine(params string[] texts) {
-            return texts
-                .SelectMany(text => text.Split('\n'))
-                .Select(line => line.Trim())
-                .FirstOrDefault(line => line.Length > 0) ?? "no output";
-        }
     }
 }
