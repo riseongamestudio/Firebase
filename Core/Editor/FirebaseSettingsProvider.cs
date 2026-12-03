@@ -136,7 +136,7 @@ namespace RiseOn.Firebase.Editor {
             // wherever it is; a file with problems shows None, its problems at the page's top.
             // Named by the file the console gives, the platform's mark before the field.
             static void DrawConfigFile(GUIContent mark, FirebaseConfigFile file, string fileName) {
-                var value   = EditorGUI.PrefixLabel(EditorGUILayout.GetControlRect(), new GUIContent(fileName));
+                var value   = EditorGUI.PrefixLabel(EditorGUILayout.GetControlRect(), new GUIContent(fileName, fileName), Section.CutLabel);
                 var markW   = PlatformMarks.Width(mark);
                 PlatformMarks.Draw(new Rect(value.x, value.y, markW, value.height), mark);
                 var field   = Rect.MinMaxRect(value.x + markW + Section.LabelGap, value.y, value.xMax, value.yMax);

@@ -6,6 +6,10 @@ Mọi thay đổi đáng kể của `com.riseon.firebase` được ghi ở đây
 
 ## [Unreleased]
 
+### Sửa lỗi
+
+- Dev mở Project Settings > RiseOn > Firebase trong cửa sổ hẹp thấy tên file cấu hình thu bằng dấu “…”; rê chuột lên nhãn để đọc đủ tên file. Cột icon, ô giá trị và thao tác bấm/bấm đúp giữ nguyên.
+
 ## [3.0.1] - 2026-12-03
 
 ### Sửa lỗi
