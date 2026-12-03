@@ -6,6 +6,8 @@ Mọi thay đổi đáng kể của `com.riseon.firebase` được ghi ở đây
 
 ## [Unreleased]
 
+## [3.0.1] - 2026-12-03
+
 ### Sửa lỗi
 
 - Dev gặp file cấu hình Firebase trùng hoặc khác project dùng **Select files** để chọn các file liên quan; lỗi không đọc được có **Open file** để mở đúng file. Trang cài đặt giữ các lỗi ở đầu trang và build tiếp tục chặn cấu hình sai.
