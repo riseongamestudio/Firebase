@@ -200,8 +200,10 @@ App Check thì pack đặt provider trước mọi lệnh Firebase:
 | Android | Play Integrity |
 | iOS | App Attest hoặc DeviceCheck, theo iOS Provider |
 
-Bật App Check mà chưa cài `com.google.firebase.app-check` thì build dừng; đầu trang
-cài đặt báo lỗi kèm nút **Install**. Play mode vẫn chạy, chỉ log lỗi và không có App Check.
+Dev bật App Check mà chưa cài `com.google.firebase.app-check` thì build dừng; đầu trang
+cài đặt báo lỗi kèm nút **Install**. Trong Play mode, game nhận `FirebaseInitFailed`
+và các module chờ Firebase tiếp tục chờ. Dev cài SDK hoặc tắt App Check nếu game
+không dùng, rồi gọi retry từ kết quả lỗi hoặc chạy lại Play mode.
 
 Debug token đăng ký trong Firebase console, mục App Check > Apps > Manage debug
 tokens:

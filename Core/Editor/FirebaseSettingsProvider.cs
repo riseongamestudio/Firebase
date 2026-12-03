@@ -101,9 +101,10 @@ namespace RiseOn.Firebase.Editor {
             }
 
             // A missing file's box opens the console where it downloads: the project's settings, which list its apps, once the other platform's
-            // file names the project; else the console's start, to pick it. A file for another app opens Player Settings, where the app id is.
+            // file names the project; else the console's start, to pick it. Other problems select the conflicting files, open an unreadable file,
+            // or open Player Settings for the app id.
             static void DrawFileProblems(string platform, BuildTarget target) {
-                foreach (var (message, fix) in FirebaseProjectFiles.Problems(target)) {
+                foreach (var (message, fix, paths) in FirebaseProjectFiles.Problems(target)) {
                     switch (fix) {
                         case FirebaseProjectFiles.ProblemFix.Console:
                             var projectId = FirebaseProjectFiles.ProjectId;
@@ -113,9 +114,19 @@ namespace RiseOn.Firebase.Editor {
                         case FirebaseProjectFiles.ProblemFix.PlayerSettings:
                             if (HelpBoxUtils.Draw($"{platform}: {message}", MessageType.Error, new GUIContent("Player Settings", "Opens Project Settings > Player, whose Other Settings hold the app id"))) SettingsService.OpenProjectSettings("Project/Player");
                             break;
-                        default:
-                            HelpBoxUtils.Draw($"{platform}: {message}", MessageType.Error);
+                        case FirebaseProjectFiles.ProblemFix.Select:
+                            if (HelpBoxUtils.Draw($"{platform}: {message}", MessageType.Error, new GUIContent("Select files", string.Join("\n", paths)))) {
+                                var assets = new UnityEngine.Object[paths.Count];
+                                for (var i = 0; i < paths.Count; ++i) assets[i] = AssetDatabase.LoadMainAssetAtPath(paths[i]);
+                                Selection.objects = assets;
+                                EditorGUIUtility.PingObject(Selection.activeObject);
+                            }
                             break;
+                        case FirebaseProjectFiles.ProblemFix.Open:
+                            if (HelpBoxUtils.Draw($"{platform}: {message}", MessageType.Error, new GUIContent("Open file", paths[0]))) AssetDatabase.OpenAsset(AssetDatabase.LoadMainAssetAtPath(paths[0]));
+                            break;
+                        default:
+                            throw new ArgumentOutOfRangeException();
                     }
                 }
             }
