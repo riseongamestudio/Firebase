@@ -165,7 +165,7 @@ namespace RiseOn.Firebase.RemoteConfig.Editor {
 
         /// <summary>Takes the parameters back to when the file last matched them, with undo; check <see cref="RevertProblem"/> first.</summary>
         internal static void Revert(FirebaseRemoteConfigSettings settings) {
-            var last = LoadApplied();
+            var last = JsonUtility.FromJson<Applied>(LoadAppliedJson());
             Undo.RecordObject(settings, "Revert Remote Config Parameters");
             settings.Parameters.Clear();
             settings.Parameters.AddRange(last.parameters);

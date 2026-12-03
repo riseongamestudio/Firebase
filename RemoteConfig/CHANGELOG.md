@@ -6,6 +6,10 @@ Mọi thay đổi đáng kể của `com.riseon.firebase.remoteconfig` được 
 
 ## [Unreleased]
 
+### Sửa lỗi
+
+- Dev dùng **Revert** nhiều lần luôn khôi phục snapshot đã áp dụng, kể cả sau khi sửa từng field trong parameter. Revert giữ ID, kiểu, giá trị mặc định, mô tả, nhóm và Live; Undo/Redo vẫn hoạt động.
+
 ## [4.0.0] - 2026-12-03
 
 ### Đồng bộ chung
