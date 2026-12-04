@@ -6,6 +6,8 @@ Mọi thay đổi đáng kể của `com.riseon.firebase` được ghi ở đây
 
 ## [Unreleased]
 
+## [3.0.3] - 2026-12-04
+
 ### Bảo trì
 
 - Người bảo trì đọc helper giải mã RSA ngay trong `ReadRsaPem`; cách đọc DER và chuẩn hóa các thành phần khóa giữ nguyên.
