@@ -6,6 +6,16 @@ Mọi thay đổi đáng kể của `com.riseon.firebase` được ghi ở đây
 
 ## [Unreleased]
 
+### Thêm API
+
+- Adapter dùng `FirebaseInit.WaitUntilFirstAttemptFinishedAsync()` để chờ lần thử đầu kết thúc bằng thành công, lỗi rõ ràng hoặc unsupported; nhiều observer cùng chờ được, không lấy kết quả của game và retry không reset milestone. Mỗi launch tạo milestone mới, kể cả khi tắt domain reload.
+- Dev nâng adapter có gate trước Consent sang milestone mới; dev giữ `WaitUntilCompleteAsync()` cùng `IsSupported` cho mọi lệnh SDK Firebase. Lỗi vẫn trả `FirebaseInitFailed` cho owner và chờ `RetryAsync()` thành công để giải readiness; SDK chưa phản hồi thì cả hai task tiếp tục chờ.
+
+### Sửa lỗi
+
+- Dev build desktop/WebGL vẫn cài Firebase mà không cần cấu hình mobile hoặc App Check; runtime báo một lỗi khởi tạo, trả `FirebaseInitUnsupported` và không gọi SDK. Build Android/iOS tiếp tục chặn cấu hình sai.
+- Dev nâng dependency tối thiểu Utils lên 4.2.0 để dùng cùng bản công cụ Editor local hiện tại.
+
 ## [4.0.1] - 2026-12-05
 
 ### Phụ thuộc và tài liệu

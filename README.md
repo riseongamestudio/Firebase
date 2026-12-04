@@ -15,7 +15,7 @@ Dev cài Odin Inspector từ Asset Store trước khi cài **mọi package** tro
 
 | Package | Tự cài theo `package.json` | Tùy chọn |
 |---|---|---|
-| `com.riseon.firebase` | `com.google.firebase.app` 13.17.0, `com.riseon.utils` 4.1.0, `com.cysharp.unitask` 2.5.11 | `com.google.firebase.app-check` |
+| `com.riseon.firebase` | `com.google.firebase.app` 13.17.0, `com.riseon.utils` 4.2.0, `com.cysharp.unitask` 2.5.11 | `com.google.firebase.app-check` |
 
 Scoped registry cần có:
 

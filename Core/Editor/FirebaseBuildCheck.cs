@@ -7,7 +7,7 @@ using UnityEngine;
 namespace RiseOn.Firebase.Editor {
     /// <summary>
     /// Stops a build that would ship without a working Firebase: a config file that is missing or made for another app, settings the game cannot load, or App Check on without its package.<br/>
-    /// Builds for platforms other than Android and iOS stop; the Editor preview stays available.<br/>
+    /// Other player platforms skip mobile configuration checks; Firebase reports unsupported when it initializes.<br/>
     /// The settings page shows the same problems.
     /// </summary>
     internal sealed class FirebaseBuildCheck : IPreprocessBuildWithReport {
@@ -15,7 +15,7 @@ namespace RiseOn.Firebase.Editor {
 
         public void OnPreprocessBuild(BuildReport report) {
             var target = report.summary.platform;
-            CheckTarget(target);
+            if (target is not BuildTarget.Android and not BuildTarget.iOS) return;
 
             if (FirebaseSettingsProvider.OutsideResources() is { } outside) throw new BuildFailedException($"Firebase: {outside} Move it in Project Settings > RiseOn > Firebase.");
 
@@ -26,13 +26,6 @@ namespace RiseOn.Firebase.Editor {
                 throw new BuildFailedException($"Firebase: App Check is on but {FirebaseSettingsProvider.AppCheckPackage} is not installed; install it in Project Settings > RiseOn > Firebase, or turn App Check off.");
             }
 #endif
-
-            static void CheckTarget(BuildTarget target) {
-                // Firebase's desktop SDK is a beta for development workflows, not for shipping; WebGL has no SDK at all.
-                if (target is not BuildTarget.Android and not BuildTarget.iOS) {
-                    throw new BuildFailedException($"Firebase: {target} is unsupported. Build for Android or iOS, or remove Firebase from this project.");
-                }
-            }
         }
     }
 }

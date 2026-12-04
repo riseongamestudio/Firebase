@@ -6,8 +6,8 @@ load, game không phải gọi gì. Package nào dùng Firebase thì
 `await FirebaseInit.WaitUntilCompleteAsync()`.
 
 Package `com.riseon.firebase`, namespace `RiseOn.Firebase`. Chạy trên Android, iOS
-và trong Editor. Dev chỉ build player Android hoặc iOS; pack dừng build nền tảng
-khác, xem [Nền tảng khác](#nền-tảng-khác).
+và trong Editor. Dev vẫn build được desktop/WebGL khi cài pack; Firebase báo
+unsupported lúc khởi tạo, xem [Nền tảng khác](#nền-tảng-khác).
 
 ## Mục lục
 
@@ -33,7 +33,7 @@ khác, xem [Nền tảng khác](#nền-tảng-khác).
 | Unity 6000.3 | | Bản đang dùng để phát triển |
 | [Odin Inspector](https://odininspector.com) | Cài tay từ Asset Store | Các mục của trang cài đặt |
 | `com.google.firebase.app` 13.17.0 | Tự cài theo `package.json`, từ registry RiseOn | Firebase SDK |
-| `com.riseon.utils` 4.1.0 | Tự cài theo `package.json` | Các mục của trang cài đặt |
+| `com.riseon.utils` 4.2.0 | Tự cài theo `package.json` | Các mục của trang cài đặt |
 | `com.cysharp.unitask` 2.5.11 | Tự cài theo `package.json`, từ OpenUPM | Các hàm `async` |
 | `com.google.firebase.app-check` | Registry RiseOn, cài khi dùng App Check (trang cài đặt có nút cài) | [App Check](#app-check) |
 | `google-services.json`, `GoogleService-Info.plist` | Firebase console, Project settings > Your apps; đặt ở bất kỳ đâu trong `Assets` | Firebase biết project nào |
@@ -116,7 +116,16 @@ await FirebaseInit.WaitUntilCompleteAsync();
 | API | Ý nghĩa |
 |---|---|
 | `WaitUntilCompleteAsync()` | Hoàn thành trên thread của Unity khi app mặc định của Firebase đã sẵn sàng; trên [nền tảng khác](#nền-tảng-khác) thì hoàn thành ngay mà không có app. Không bao giờ lỗi |
+| `WaitUntilFirstAttemptFinishedAsync()` | Adapter chờ lần thử đầu kết thúc bằng thành công, lỗi hoặc unsupported; nhiều bên cùng chờ được, không lấy mất kết quả của game và không reset khi retry. API này không xác nhận Firebase sẵn sàng; SDK chưa trả lời thì task tiếp tục chờ |
 | `IsSupported` | Firebase có chạy trên nền tảng này không: có trên Android, iOS và trong Editor |
+
+Adapter cần giữ thứ tự khởi động trước Consent đăng ký
+`FirebaseInit.WaitUntilFirstAttemptFinishedAsync` làm gate trước request. Khi lần
+khởi tạo Firebase đầu trả lỗi rõ ràng, Consent được tiếp tục; game vẫn nhận
+`FirebaseInitFailed`, còn Analytics.Firebase và Remote Config tiếp tục chờ readiness.
+Dev gọi SDK kiểm `IsSupported` rồi chờ `WaitUntilCompleteAsync()`; dev không dùng
+milestone này để gọi SDK. Mỗi launch, kể cả Play mode tắt domain reload, tạo
+milestone mới.
 
 ## Khi khởi động lỗi
 
@@ -154,15 +163,17 @@ chạy được trên những máy như vậy thì chọn module theo bảng ở
 
 ## Nền tảng khác
 
-Dev chỉ build game dùng pack cho Android hoặc iOS. Prebuild ném
-`BuildFailedException` trên WebGL, desktop và các target khác. Editor vẫn dùng SDK
-desktop để thử tính năng trong Play mode. Muốn build target khác, dev phải gỡ
-Firebase cùng các package phụ thuộc khỏi project đó.
+Dev build desktop/WebGL và các target ngoài Android/iOS vẫn giữ pack trong project;
+prebuild bỏ qua file cấu hình mobile, vị trí asset cài đặt và SDK App Check trên các
+target này. Editor vẫn dùng SDK desktop để thử tính năng trong Play mode.
 
-`FirebaseInit.IsSupported` vẫn cho code biết runtime có nằm trong hợp đồng hỗ trợ.
-Dev gọi SDK trực tiếp sau `await FirebaseInit.WaitUntilCompleteAsync()`; gate này
-chỉ mở khi khởi động thành công trên nền tảng hỗ trợ. Thiếu SDK App Check khi đã bật
-App Check làm attempt thất bại và giữ gate chờ; dev cài SDK trước khi thử lại.
+Game chạy trên target unsupported nhận đúng một log lỗi từ Firebase lúc khởi tạo,
+`FirebaseInitUnsupported` và cả hai task chờ hoàn thành; pack không đọc cấu hình
+mobile hoặc gọi SDK. Dev kiểm `FirebaseInit.IsSupported` trước khi gọi SDK;
+`WaitUntilCompleteAsync()` trên unsupported không có nghĩa đã có app mặc định.
+Trên Android/iOS, prebuild vẫn chặn cấu hình sai và thiếu SDK App Check khi đã bật.
+Trong Editor hoặc runtime mobile, lỗi App Check trả `FirebaseInitFailed`, giải
+milestone lần đầu và giữ readiness chờ đến khi retry thành công.
 
 ## Cài đặt của project
 
@@ -172,7 +183,7 @@ RiseOn > Firebase. Lần mở đầu tạo
 chạy, project chưa có asset thì dùng giá trị mặc định. Inspector của asset chỉ có
 nút mở trang này. Asset nằm ngoài thư mục `Resources` thì game không đọc được và
 chạy với giá trị mặc định: trang báo lỗi kèm nút **Move it** chuyển asset về
-`Assets/RiseOn/Resources/`, và build dừng.
+`Assets/RiseOn/Resources/`, và build Android/iOS dừng.
 
 Đầu trang là hai file cấu hình, mỗi file một ô như ô object của Unity kèm project
 Firebase file trỏ tới: bấm thì Project window chỉ tới file, bấm đúp thì mở file. Trang
@@ -200,7 +211,7 @@ App Check thì pack đặt provider trước mọi lệnh Firebase:
 | Android | Play Integrity |
 | iOS | App Attest hoặc DeviceCheck, theo iOS Provider |
 
-Dev bật App Check mà chưa cài `com.google.firebase.app-check` thì build dừng; đầu trang
+Dev bật App Check mà chưa cài `com.google.firebase.app-check` thì build Android/iOS dừng; đầu trang
 cài đặt báo lỗi kèm nút **Install**. Trong Play mode, game nhận `FirebaseInitFailed`
 và các module chờ Firebase tiếp tục chờ. Dev cài SDK hoặc tắt App Check nếu game
 không dùng, rồi gọi retry từ kết quả lỗi hoặc chạy lại Play mode.

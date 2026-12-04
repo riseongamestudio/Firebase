@@ -10,7 +10,7 @@
   },
   "dependencies": {
     "com.google.firebase.app": "13.17.0",
-    "com.riseon.utils": "4.1.0",
+    "com.riseon.utils": "4.2.0",
     "com.cysharp.unitask": "2.5.11"
   },
   "repository": {

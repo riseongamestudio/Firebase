@@ -15,13 +15,14 @@ using Firebase.AppCheck;
 namespace RiseOn.Firebase {
     /// <summary>
     /// Starts Firebase once per launch on its own, before the first scene loads: applies <see cref="FirebaseSettings"/> (App Check first, as it must come before any other Firebase call), checks Google Play services and asks the player to fix them, then creates the default app.<br/>
-    /// Every package that uses Firebase awaits <see cref="WaitUntilCompleteAsync"/>; nothing has to start it.<br/>
+    /// Packages that call Firebase await <see cref="WaitUntilCompleteAsync"/>; cross-package startup gates use <see cref="WaitUntilFirstAttemptFinishedAsync"/>.<br/>
     /// If it fails, it waits for the one caller of <see cref="PopResultAsync"/> to retry; a game that uses Firebase does not run without it.<br/>
     /// Where Firebase does not run (see <see cref="IsSupported"/>) it logs one error and completes at once with <see cref="FirebaseInitUnsupported"/>; the packages that use Firebase then stand still.
     /// </summary>
     public static class FirebaseInit {
-        private static UniTaskCompletionSource completion = new();
-        private static Attempt                 current    = new();
+        private static UniTaskCompletionSource completion           = new();
+        private static UniTaskCompletionSource firstAttemptFinished = new();
+        private static Attempt                 current              = new();
 #if HAS_FIREBASE_SDK
         private static bool                    configured;
 #endif
@@ -30,11 +31,21 @@ namespace RiseOn.Firebase {
         public static bool IsSupported => Application.isEditor || Application.platform is RuntimePlatform.Android or RuntimePlatform.IPhonePlayer;
 
         /// <summary>
-        /// Completes on Unity's thread once the startup completes, at once if it has; Firebase's default app is ready then.<br/>
+        /// Completes on Unity's thread when the default app is ready; failures keep waiting until a retry succeeds.<br/>
+        /// On unsupported platforms it completes immediately without an app; check <see cref="IsSupported"/> before calling the SDK.<br/>
         /// Never fails.
         /// </summary>
         public static UniTask WaitUntilCompleteAsync() {
             return completion.Task;
+        }
+
+        /// <summary>
+        /// Completes when the first initialization attempt ends in success, failure, or an unsupported platform; it does not mean Firebase is ready.<br/>
+        /// Multiple callers can observe it without consuming <see cref="PopResultAsync"/>; retries do not reset it, and each launch starts a new milestone.<br/>
+        /// An SDK call that never returns keeps this task pending; use <see cref="WaitUntilCompleteAsync"/> before calling Firebase.
+        /// </summary>
+        public static UniTask WaitUntilFirstAttemptFinishedAsync() {
+            return firstAttemptFinished.Task;
         }
 
         /// <summary>
@@ -50,8 +61,9 @@ namespace RiseOn.Firebase {
         // Static state outlives a play session when the Editor skips the domain reload.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics() {
-            completion = new UniTaskCompletionSource();
-            current    = new Attempt();
+            completion           = new UniTaskCompletionSource();
+            firstAttemptFinished = new UniTaskCompletionSource();
+            current              = new Attempt();
 #if HAS_FIREBASE_SDK
             configured = false;
 #endif
@@ -61,8 +73,9 @@ namespace RiseOn.Firebase {
         private static void Run() {
             if (!IsSupported) {
                 Debug.LogError($"{nameof(FirebaseInit)}: Firebase does not run on {Application.platform}, only on Android and iOS; the packages that use it stand still");
-                current.Result.TrySetResult(new FirebaseInitUnsupported());
                 completion.TrySetResult();
+                firstAttemptFinished.TrySetResult();
+                current.Result.TrySetResult(new FirebaseInitUnsupported());
                 return;
             }
 
@@ -72,7 +85,10 @@ namespace RiseOn.Firebase {
 
 #if ((HAS_FIREBASE_SDK))
             static async UniTaskVoid RunAsync(Attempt attempt) {
-                attempt.Result.TrySetResult(await AttemptAsync());
+                var firstAttempt = firstAttemptFinished;
+                var result       = await AttemptAsync();
+                firstAttempt.TrySetResult();
+                attempt.Result.TrySetResult(result);
 
                 // Runs on its own up to the first await, so the settings still apply before the first scene loads.
                 static async UniTask<FirebaseInitResult> AttemptAsync() {
