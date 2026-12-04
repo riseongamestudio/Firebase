@@ -20,45 +20,45 @@ namespace RiseOn.Firebase.Editor {
                 .Replace("\r", "")
                 .Trim();
             return ReadRsa(Convert.FromBase64String(body));
-        }
 
-        // PrivateKeyInfo ::= SEQUENCE { version, AlgorithmIdentifier, OCTET STRING RSAPrivateKey }
-        // RSAPrivateKey  ::= SEQUENCE { version, n, e, d, p, q, dp, dq, qinv }
-        public static RSAParameters ReadRsa(byte[] der) {
-            var info = new Reader(new Reader(der).Read(SequenceTag));
-            info.Read(IntegerTag);
-            info.Read(SequenceTag);
+            // PrivateKeyInfo ::= SEQUENCE { version, AlgorithmIdentifier, OCTET STRING RSAPrivateKey }
+            // RSAPrivateKey  ::= SEQUENCE { version, n, e, d, p, q, dp, dq, qinv }
+            static RSAParameters ReadRsa(byte[] der) {
+                var info = new Reader(new Reader(der).Read(SequenceTag));
+                info.Read(IntegerTag);
+                info.Read(SequenceTag);
 
-            var key = new Reader(new Reader(info.Read(OctetStringTag)).Read(SequenceTag));
-            key.Read(IntegerTag);
-            var modulus  = key.Integer();
-            var exponent = key.Integer();
-            var d        = key.Integer();
-            var p        = key.Integer();
-            var q        = key.Integer();
-            var dp       = key.Integer();
-            var dq       = key.Integer();
-            var inverseQ = key.Integer();
+                var key = new Reader(new Reader(info.Read(OctetStringTag)).Read(SequenceTag));
+                key.Read(IntegerTag);
+                var modulus  = key.Integer();
+                var exponent = key.Integer();
+                var d        = key.Integer();
+                var p        = key.Integer();
+                var q        = key.Integer();
+                var dp       = key.Integer();
+                var dq       = key.Integer();
+                var inverseQ = key.Integer();
 
-            // RSACryptoServiceProvider wants D as long as the modulus and the CRT values half of it.
-            var half = (modulus.Length + 1) / 2;
-            return new RSAParameters {
-                Modulus  = modulus
-              , Exponent = exponent
-              , D        = Pad(d, modulus.Length)
-              , P        = Pad(p, half)
-              , Q        = Pad(q, half)
-              , DP       = Pad(dp, half)
-              , DQ       = Pad(dq, half)
-              , InverseQ = Pad(inverseQ, half)
-            };
+                // RSACryptoServiceProvider wants D as long as the modulus and the CRT values half of it.
+                var half = (modulus.Length + 1) / 2;
+                return new RSAParameters {
+                    Modulus  = modulus
+                  , Exponent = exponent
+                  , D        = Pad(d, modulus.Length)
+                  , P        = Pad(p, half)
+                  , Q        = Pad(q, half)
+                  , DP       = Pad(dp, half)
+                  , DQ       = Pad(dq, half)
+                  , InverseQ = Pad(inverseQ, half)
+                };
 
-            static byte[] Pad(byte[] value, int length) {
-                if (value.Length >= length) return value;
+                static byte[] Pad(byte[] value, int length) {
+                    if (value.Length >= length) return value;
 
-                var padded = new byte[length];
-                Buffer.BlockCopy(value, 0, padded, length - value.Length, value.Length);
-                return padded;
+                    var padded = new byte[length];
+                    Buffer.BlockCopy(value, 0, padded, length - value.Length, value.Length);
+                    return padded;
+                }
             }
         }
 

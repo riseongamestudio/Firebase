@@ -6,6 +6,11 @@ Mọi thay đổi đáng kể của `com.riseon.firebase` được ghi ở đây
 
 ## [Unreleased]
 
+### Bảo trì
+
+- Người bảo trì đọc helper giải mã RSA ngay trong `ReadRsaPem`; cách đọc DER và chuẩn hóa các thành phần khóa giữ nguyên.
+- Dev nâng dependency tối thiểu `com.riseon.utils` lên 4.0.1 để dùng cùng API công cụ Editor hiện tại; code gọi Firebase không cần đổi.
+
 ## [3.0.2] - 2026-12-03
 
 ### Sửa lỗi
