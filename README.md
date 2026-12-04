@@ -26,7 +26,7 @@ Scoped registry cần có:
 
 ## Phát hành
 
-Người phát hành tạo tag có tiền tố tên package: `com.riseon.firebase/4.0.0`.
+Người phát hành tạo tag có tiền tố tên package: `com.riseon.firebase/4.0.1`.
 
 ## Giấy phép
 

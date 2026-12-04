@@ -6,16 +6,19 @@ Mọi thay đổi đáng kể của `com.riseon.firebase` được ghi ở đây
 
 ## [Unreleased]
 
+## [4.0.1] - 2026-12-05
+
+### Phụ thuộc và tài liệu
+
+- Dev cài Utils 4.1.0 từ registry cùng các pack trong đợt phát hành.
+- Dev chuyển Remote Config sang package mới `com.riseon.remoteconfig` 1.0.0; README trỏ hướng dẫn hiện tại.
+
 ## [4.0.0] - 2026-12-05
 
 ### Thay đổi phá API — 4.0.0
 
-- Dev dùng Remote Config cài pack riêng `com.riseon.remoteconfig` 1.0.0 và namespace `RiseOn.RemoteConfig`; Core cấp quyền truy cập công cụ console cho assembly Editor mới. Assembly `RiseOn.Firebase.RemoteConfig.Editor` không còn được cấp quyền.
+- Dev dùng Remote Config cài pack riêng `com.riseon.remoteconfig` 5.0.0 và namespace `RiseOn.RemoteConfig`; Core cấp quyền truy cập công cụ console cho assembly Editor mới. Assembly `RiseOn.Firebase.RemoteConfig.Editor` không còn được cấp quyền.
 - Dev đọc README của repo RemoteConfig để nâng dependency, namespace và chuỗi kiểu trong asset. Trang Firebase giữ cấu hình khởi tạo app, App Check và truy cập console dùng chung.
-
-### Phụ thuộc
-
-- Dev dùng Utils 4.1.0 từ registry cùng các pack trong đợt phát hành.
 
 ## [3.0.3] - 2026-12-04
 
