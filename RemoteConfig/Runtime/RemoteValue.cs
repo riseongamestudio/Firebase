@@ -43,6 +43,11 @@ namespace RiseOn.Firebase.RemoteConfig {
                 case RemoteValueType.Json:   return new RemoteValue<string>(parameter, ParseString);
                 default:                     throw new ArgumentOutOfRangeException(nameof(parameter.Type), parameter.Type, null);
             }
+
+            static bool ParseString(string text, out string value) {
+                value = text;
+                return true;
+            }
         }
 
         // The console stores every value as text and its BOOLEAN type writes true or false; the other spellings cover
@@ -78,10 +83,6 @@ namespace RiseOn.Firebase.RemoteConfig {
             return float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out value);
         }
 
-        internal static bool ParseString(string text, out string value) {
-            value = text;
-            return true;
-        }
     }
 
     /// <summary>

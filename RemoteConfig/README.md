@@ -32,7 +32,7 @@ Package `com.riseon.firebase.remoteconfig`, namespace `RiseOn.Firebase.RemoteCon
 | Unity 6000.3 | | Bản đang dùng để phát triển |
 | [Odin Inspector](https://odininspector.com) | Cài tay từ Asset Store | Các mục của trang cài đặt |
 | `com.riseon.firebase` 3.0.0 | Tự cài theo `package.json` | Khởi động Firebase, project trong file cấu hình |
-| `com.riseon.utils` 3.0.0 | Tự cài theo `package.json` | Các mục của trang cài đặt |
+| `com.riseon.utils` 4.0.1 | Tự cài theo `package.json` | Các mục của trang cài đặt |
 | `com.google.firebase.remote-config` 13.17.0 | Tự cài theo `package.json`, từ registry RiseOn | Firebase Remote Config SDK |
 | `com.cysharp.unitask` 2.5.11 | Tự cài theo `package.json`, từ OpenUPM | Các hàm `async` |
 | [Firebase CLI](https://firebase.google.com/docs/cli) | `npm install -g firebase-tools` | Chỉ khi [kéo và đẩy](#kéo-và-đẩy-với-firebase-console) qua tài khoản Google |

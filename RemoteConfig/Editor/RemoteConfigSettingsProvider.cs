@@ -59,12 +59,12 @@ namespace RiseOn.Firebase.RemoteConfig.Editor {
 
             // Discard needs what the file last matched; without it the choice is to apply now or leave the file waiting, with builds stopped.
             static void AskOnLeave(FirebaseRemoteConfigSettings settings) {
-                const string message = "The parameters changed since RemoteKeys was last written.";
+                const string Message = "The parameters changed since RemoteKeys was last written.";
                 var revert = RemoteKeysFile.RevertProblem();
                 if (revert == null) {
-                    if (EditorUtility.DisplayDialog("Remote Config", message, "Apply", "Discard")) RemoteKeysFile.Sync(settings);
+                    if (EditorUtility.DisplayDialog("Remote Config", Message, "Apply", "Discard")) RemoteKeysFile.Sync(settings);
                     else RemoteKeysFile.Revert(settings);
-                } else if (EditorUtility.DisplayDialog("Remote Config", $"{message} They cannot be discarded: {revert.Substring(revert.IndexOf('\n') + 1)}", "Apply", "Later")) {
+                } else if (EditorUtility.DisplayDialog("Remote Config", $"{Message} They cannot be discarded: {revert.Substring(revert.IndexOf('\n') + 1)}", "Apply", "Later")) {
                     RemoteKeysFile.Sync(settings);
                 }
             }

@@ -57,13 +57,13 @@ namespace RiseOn.Firebase.RemoteConfig.Editor {
             }
 
             return rows;
-        }
 
-        public static IEnumerable<string> Differences(RemoteParameter local, ConsoleParameter console) {
-            if (RemoteParameterRules.ConsoleType(local.Type) != console.ValueType) yield return $"type {console.ValueType}";
-            if (console.DefaultValue != null && !RemoteParameterRules.SameValue(local.Type, local.DefaultValue, console.DefaultValue)) yield return "default";
-            if ((local.Description ?? "") != console.Description) yield return "description";
-            if ((local.Group ?? "") != console.Group) yield return "group";
+            static IEnumerable<string> Differences(RemoteParameter local, ConsoleParameter console) {
+                if (RemoteParameterRules.ConsoleType(local.Type) != console.ValueType) yield return $"type {console.ValueType}";
+                if (console.DefaultValue != null && !RemoteParameterRules.SameValue(local.Type, local.DefaultValue, console.DefaultValue)) yield return "default";
+                if ((local.Description ?? "") != console.Description) yield return "description";
+                if ((local.Group ?? "") != console.Group) yield return "group";
+            }
         }
 
         /// <summary>Writes the console's side of the selected rows into the asset.</summary>

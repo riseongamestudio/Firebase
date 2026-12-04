@@ -6,6 +6,12 @@ Mọi thay đổi đáng kể của `com.riseon.firebase.remoteconfig` được 
 
 ## [Unreleased]
 
+### Bảo trì
+
+- Người bảo trì đọc helper Revert, kiểm key, so sánh và parse String/Json ngay trong hàm sử dụng; Revert vẫn khôi phục bản deserialize độc lập từ snapshot.
+- Người bảo trì dùng thân block cho `TopLevel`/`GroupParameters` và PascalCase cho local const `Message`/`Least`; giá trị, schema và hành vi đồng bộ giữ nguyên.
+- Dev nâng dependency tối thiểu `com.riseon.utils` lên 4.0.1 để dùng cùng API công cụ Editor hiện tại; code gọi Remote Config không cần đổi.
+
 ## [4.0.1] - 2026-12-03
 
 ### Sửa lỗi

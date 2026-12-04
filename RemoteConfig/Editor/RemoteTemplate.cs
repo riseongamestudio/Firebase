@@ -139,14 +139,18 @@ namespace RiseOn.Firebase.RemoteConfig.Editor {
             return null;
         }
 
-        private Dictionary<string, object> TopLevel(bool create) => Child(json, ParametersKey, create);
+        private Dictionary<string, object> TopLevel(bool create) {
+            return Child(json, ParametersKey, create);
+        }
 
         private IEnumerable<(string name, Dictionary<string, object> json)> Groups() {
             var groups = Child(json, GroupsKey, false);
             return groups == null ? Enumerable.Empty<(string, Dictionary<string, object>)>() : Entries(groups);
         }
 
-        private static Dictionary<string, object> GroupParameters(Dictionary<string, object> group, bool create) => Child(group, ParametersKey, create);
+        private static Dictionary<string, object> GroupParameters(Dictionary<string, object> group, bool create) {
+            return Child(group, ParametersKey, create);
+        }
 
         private static Dictionary<string, object> Child(Dictionary<string, object> parent, string key, bool create) {
             if (parent.TryGetValue(key, out var child) && child is Dictionary<string, object> dictionary) return dictionary;

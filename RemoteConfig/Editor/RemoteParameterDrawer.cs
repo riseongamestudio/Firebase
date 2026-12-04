@@ -30,12 +30,12 @@ namespace RiseOn.Firebase.RemoteConfig.Editor {
 
             // The key as the IAP page's product id: as wide as its text, at least as wide as most keys need so that the list's keys line up, and never closer
             // than the inset to the value column. Placed by the item rather than the layout, which moves it by a margin once the item opens.
-            const float least = 120;
+            const float Least = 120;
             var line      = SectionRows.MarkFirstRow(EditorGUILayout.GetControlRect());
             var valueRect = Rect.MinMaxRect(line.x + EditorGUIUtility.labelWidth + Section.LabelGap, line.y, line.xMax, line.yMax);
             var text      = (key.ValueEntry.WeakSmartValue as string ?? "").Trim();
             var arrowRect = new Rect(line.x, line.y, Arrow, line.height);
-            var keyWidth  = Mathf.Max(0, Mathf.Min(Mathf.Max(EditorStyles.textField.CalcSize(new GUIContent(text)).x + Section.Inset, least), valueRect.x - Section.Inset - arrowRect.xMax));
+            var keyWidth  = Mathf.Max(0, Mathf.Min(Mathf.Max(EditorStyles.textField.CalcSize(new GUIContent(text)).x + Section.Inset, Least), valueRect.x - Section.Inset - arrowRect.xMax));
             var keyRect   = new Rect(arrowRect.xMax, line.y, keyWidth, line.height);
 
             var open = Property.State.Expanded;

@@ -13,10 +13,6 @@ namespace RiseOn.Firebase.RemoteConfig.Editor {
         // Firebase: a key starts with an underscore or an English letter and may also have digits; 256 characters at most.
         private static readonly Regex keyPattern = new("^[A-Za-z_][A-Za-z0-9_]{0,255}$");
 
-        public static bool IsValidKey(string key) {
-            return key != null && keyPattern.IsMatch(key);
-        }
-
         public static string ConsoleType(RemoteValueType type) {
             switch (type) {
                 case RemoteValueType.Bool:   return "BOOLEAN";
@@ -118,6 +114,10 @@ namespace RiseOn.Firebase.RemoteConfig.Editor {
                 if (parameter.Id > 0 && !ids.Add(parameter.Id)) issues.Add(new Issue($"{parameter.Key} shares id {parameter.Id} with another key. Remove the one serialized enum fields do not mean and add it again for a new id.", i, nameof(RemoteParameter.key)));
             }
             return issues;
+
+            static bool IsValidKey(string key) {
+                return key != null && keyPattern.IsMatch(key);
+            }
         }
     }
 }
