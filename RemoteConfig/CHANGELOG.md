@@ -6,6 +6,8 @@ Mọi thay đổi đáng kể của `com.riseon.firebase.remoteconfig` được 
 
 ## [Unreleased]
 
+## [4.0.2] - 2026-12-04
+
 ### Bảo trì
 
 - Người bảo trì đọc helper Revert, kiểm key, so sánh và parse String/Json ngay trong hàm sử dụng; Revert vẫn khôi phục bản deserialize độc lập từ snapshot.
