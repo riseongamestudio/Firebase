@@ -67,7 +67,7 @@ lấy từ registry RiseOn dù OpenUPM khai `com.google`.
     }
   ],
   "dependencies": {
-    "com.riseon.firebase": "3.0.3"
+    "com.riseon.firebase": "4.0.0"
   }
 }
 ```
@@ -228,7 +228,7 @@ từ chối.
 ## Truy cập console
 
 Công cụ Editor cần vào project trên Firebase console (như Pull và Push của
-[Remote Config](https://github.com/riseongamestudio/Firebase/blob/main/RemoteConfig/README.md#kéo-và-đẩy-với-firebase-console)) dùng cách
+[Remote Config](https://github.com/riseongamestudio/RemoteConfig/blob/main/README.md#kéo-và-đẩy-với-firebase-console)) dùng cách
 chọn ở ô **Access**, mục **Console access** cuối trang Firebase. Project là project
 trong file cấu hình. Lựa chọn lưu trong `UserSettings/` của từng người nên
 không vào git:
