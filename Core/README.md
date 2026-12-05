@@ -67,7 +67,7 @@ lấy từ registry RiseOn dù OpenUPM khai `com.google`.
     }
   ],
   "dependencies": {
-    "com.riseon.firebase": "4.0.1"
+    "com.riseon.firebase": "4.1.0"
   }
 }
 ```

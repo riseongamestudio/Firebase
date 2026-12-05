@@ -6,6 +6,8 @@ Mọi thay đổi đáng kể của `com.riseon.firebase` được ghi ở đây
 
 ## [Unreleased]
 
+## [4.1.0] - 2026-12-05
+
 ### Thêm API
 
 - Adapter dùng `FirebaseInit.WaitUntilFirstAttemptFinishedAsync()` để chờ lần thử đầu kết thúc bằng thành công, lỗi rõ ràng hoặc unsupported; nhiều observer cùng chờ được, không lấy kết quả của game và retry không reset milestone. Mỗi launch tạo milestone mới, kể cả khi tắt domain reload.
