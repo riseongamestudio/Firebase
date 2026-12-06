@@ -6,7 +6,7 @@ Mọi thay đổi đáng kể của `com.riseon.firebase` được ghi ở đây
 
 ## [Unreleased]
 
-### Version đề xuất: 5.0.0 (major)
+## [5.0.0] - 2026-12-06
 
 - Dev cấu hình Error title / Error message trong Bootstrapper cho lỗi Firebase; báo cáo vẫn giữ lỗi SDK. Dev chỉnh Editor simulation trong mục Startup.
 - Dev tích hợp dùng `FirebaseInit.Boot` qua Bootstrapper; step mặc định bật, chặn gameplay và báo outcome theo contract BootResult.

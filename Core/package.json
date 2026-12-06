@@ -1,10 +1,10 @@
 {
   "name": "com.riseon.firebase",
-  "version": "4.1.0",
+  "version": "5.0.0",
   "displayName": "RiseOn Firebase",
   "description": "Firebase initialization through FirebaseInit.Boot with explicit retry and Editor simulation",
   "unity": "6000.3",
-  "documentationUrl": "https://github.com/riseongamestudio/Firebase/blob/com.riseon.firebase/4.1.0/Core/README.md",
+  "documentationUrl": "https://github.com/riseongamestudio/Firebase/blob/com.riseon.firebase/5.0.0/Core/README.md",
   "author": {
     "name": "RiseOn"
   },
