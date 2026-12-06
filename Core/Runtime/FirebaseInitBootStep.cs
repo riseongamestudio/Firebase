@@ -1,0 +1,43 @@
+﻿using System;
+using System.Threading;
+using System.Threading.Tasks;
+using RiseOn.Bootstrapper;
+using UnityEngine;
+
+namespace RiseOn.Firebase {
+    internal enum FirebaseBootStage { Initialize }
+
+    internal sealed class FirebaseInitBootStep : BootStep {
+        public override BootStepSettings Settings => FirebaseSettings.Current.boot;
+        public override UnityEngine.Object SettingsOwner => FirebaseSettings.Current;
+        public override string Name => "Firebase";
+        public override bool CanRetry => true;
+        public override void Declare(BootDeclaration declaration) {
+            declaration.Stages<FirebaseBootStage>();
+        }
+        public override async Task<BootResult> ExecuteAsync(BootContext context, CancellationToken token) {
+            try {
+                context?.Begin(FirebaseBootStage.Initialize);
+                context?.Indeterminate();
+
+                var result = await FirebaseInit.StartAsync(token);
+
+                return result switch {
+                    FirebaseInitUnsupported => BootResult.NotApplicable("Firebase supports Android and iOS only", postcondition: true),
+                    FirebaseInitFailed failed => Failure(failed.Error),
+                    FirebaseInitSucceeded => BootResult.Succeeded(Application.isEditor && FirebaseSettings.Current.editorStartup is not EditorStartup.Native ? "Editor simulation" : "Firebase SDK"),
+                    _ => throw new InvalidOperationException("Unknown Firebase result")
+                };
+            } catch (OperationCanceledException) { return BootResult.Canceled("Firebase startup canceled"); }
+            catch (Exception error) { return Failure(error); }
+        }
+        public override async Task<BootResult> RecoverAsync(BootAction action, BootContext context, CancellationToken token) {
+            if (action is not BootAction.Retry) throw new InvalidOperationException("This step only supports Retry.");
+            return await ExecuteAsync(context, token);
+        }
+        private BootResult Failure(Exception error) {
+            return BootResult.Failed(new BootFailure("RiseOn.Firebase", error.GetType().Name, "Initialize", Settings.FailureTitle, Settings.FailureMessage,
+                new[] { BootAction.Retry }, exception: error));
+        }
+    }
+}

@@ -37,7 +37,12 @@ namespace RiseOn.Firebase.Editor {
             return new(PagePath, SettingsScope.Project) {
                 guiHandler = _ => {
                     using var page = SettingsPage.Begin();
-                    Draw(LoadOrCreate());
+                    var settings = SettingsAssetUtils.Find<FirebaseSettings>(FirebaseSettings.ResourceName);
+                    if (!settings) {
+                        if (HelpBoxUtils.Draw("Create Firebase settings to configure startup.", MessageType.Info, new GUIContent("Create settings"))) LoadOrCreate();
+                        return;
+                    }
+                    Draw(settings);
                 }
               , deactivateHandler = tree.Dispose
               , keywords = new[] { "firebase", "google-services", "GoogleService-Info", "App Check", "log", "console", "service account", "firebase-tools" }
@@ -46,9 +51,11 @@ namespace RiseOn.Firebase.Editor {
 
         /// <summary>The whole page for one settings asset.</summary>
         internal static void Draw(FirebaseSettings settings) {
+            if (HelpBoxUtils.Draw("Firebase starts through Bootstrapper and blocks gameplay by default. Configure its order, progress and recovery there.", MessageType.Info, new GUIContent("Configure startup"))) SettingsService.OpenProjectSettings("Project/RiseOn/Bootstrapper");
+
             // The same problems stop the build, for that platform where they name one.
             if (OutsideResources() is { } outside && HelpBoxUtils.Draw(outside, MessageType.Error, new GUIContent("Move it"))) {
-                SettingsAssetUtils.MoveToResources<FirebaseSettings>(FirebaseSettings.ResourceName);
+                MoveSettings();
             }
 
             DrawFileProblems("Android", BuildTarget.Android);
@@ -74,6 +81,7 @@ namespace RiseOn.Firebase.Editor {
 
             var root = tree.Begin(settings);
             using (new Section("Startup", "Applied before anything else touches Firebase.")) {
+                root.Children[nameof(FirebaseSettings.editorStartup)].Draw();
                 root.Children[nameof(FirebaseSettings.logLevel)].Draw();
 
                 // App Check's own settings.
@@ -283,9 +291,27 @@ namespace RiseOn.Firebase.Editor {
 #endif
         }
 
-        /// <summary>The project's settings asset, made with the defaults the first time the page opens.</summary>
+        internal static void MoveSettings() {
+            var asset = SettingsAssetUtils.Find<FirebaseSettings>(FirebaseSettings.ResourceName);
+            if (!asset) return;
+            const string Folder = "Assets/RiseOn/Firebase/Resources";
+            System.IO.Directory.CreateDirectory(Folder);
+            AssetDatabase.Refresh();
+            var error = AssetDatabase.MoveAsset(AssetDatabase.GetAssetPath(asset), Folder + "/" + FirebaseSettings.ResourceName + ".asset");
+            if (!string.IsNullOrEmpty(error)) Debug.LogError(error);
+        }
+
+        /// <summary>Finds the project settings, creating defaults when a create action is invoked.</summary>
         internal static FirebaseSettings LoadOrCreate() {
-            return SettingsAssetUtils.LoadOrCreate<FirebaseSettings>(FirebaseSettings.ResourceName);
+            var existing = SettingsAssetUtils.Find<FirebaseSettings>(FirebaseSettings.ResourceName);
+            if (existing) return existing;
+            const string Folder = "Assets/RiseOn/Firebase/Resources";
+            System.IO.Directory.CreateDirectory(Folder);
+            AssetDatabase.Refresh();
+            var asset = ScriptableObject.CreateInstance<FirebaseSettings>();
+            AssetDatabase.CreateAsset(asset, Folder + "/" + FirebaseSettings.ResourceName + ".asset");
+            AssetDatabase.SaveAssetIfDirty(asset);
+            return asset;
         }
 
         /// <summary>For the build steps: the asset wherever the project keeps it, or the defaults.</summary>

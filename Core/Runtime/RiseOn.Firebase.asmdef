@@ -2,7 +2,8 @@
     "name": "RiseOn.Firebase",
     "rootNamespace": "RiseOn.Firebase",
     "references": [
-        "UniTask"
+        "UniTask",
+        "RiseOn.Bootstrapper"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

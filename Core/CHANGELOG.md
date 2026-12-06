@@ -6,6 +6,18 @@ Mọi thay đổi đáng kể của `com.riseon.firebase` được ghi ở đây
 
 ## [Unreleased]
 
+### Version đề xuất: 5.0.0 (major)
+
+- Dev cấu hình Error title / Error message trong Bootstrapper cho lỗi Firebase; báo cáo vẫn giữ lỗi SDK. Dev chỉnh Editor simulation trong mục Startup.
+- Dev tích hợp dùng `FirebaseInit.Boot` qua Bootstrapper; step mặc định bật, chặn gameplay và báo outcome theo contract BootResult.
+- Dev bỏ lời gọi PopResultAsync và các callback Retry/Continue của result; dev xử lý recovery qua Bootstrapper và lấy task WhenReady mới sau Retry.
+- Dev cài Bootstrapper tối thiểu 3.0.0 và Utils tối thiểu 5.1.1; dev gọi API trước Boot nhận lỗi rõ thay vì chờ ngầm.
+- Dev tạo settings tại `Assets/RiseOn/Firebase/Resources/`; dev chuyển asset cũ từ `Assets/RiseOn/Resources/` bằng Project window, giữ `.meta`, trước khi build mobile.
+- Dev chọn Editor simulation Success/Failure/Native; dev chỉ gọi Firebase native khi IsReady và không IsSimulated. Người chơi gặp startup lỗi chỉ Retry qua Bootstrapper.
+- Dev quan sát WaitUntilFirstAttemptFinishedAsync sau Boot mà không coi milestone là ready; desktop/WebGL nhận NotApplicable và không gọi native.
+- Dev bấm Create settings để tạo asset; dev sửa field lưu ngay với Undo, rời trang không có edits chờ Apply.
+
+
 ## [4.1.0] - 2026-12-05
 
 ### Thêm API

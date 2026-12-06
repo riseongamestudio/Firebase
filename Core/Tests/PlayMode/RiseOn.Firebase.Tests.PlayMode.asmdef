@@ -1,0 +1,18 @@
+{
+    "name": "RiseOn.Firebase.Tests.PlayMode",
+    "references": [
+        "RiseOn.Firebase",
+        "RiseOn.Bootstrapper",
+        "UniTask"
+    ],
+    "includePlatforms": [],
+    "defineConstraints": [
+        "ODIN_INSPECTOR",
+        "UNITY_INCLUDE_TESTS",
+        "UNITY_EDITOR"
+    ],
+    "optionalUnityReferences": [
+        "TestAssemblies"
+    ],
+    "autoReferenced": false
+}

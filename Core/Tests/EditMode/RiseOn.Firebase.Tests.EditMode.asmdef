@@ -1,0 +1,20 @@
+{
+    "name": "RiseOn.Firebase.Tests.EditMode",
+    "references": [
+        "RiseOn.Firebase",
+        "RiseOn.Bootstrapper",
+        "UniTask"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "defineConstraints": [
+        "ODIN_INSPECTOR",
+        "UNITY_INCLUDE_TESTS",
+        "UNITY_EDITOR"
+    ],
+    "optionalUnityReferences": [
+        "TestAssemblies"
+    ],
+    "autoReferenced": false
+}

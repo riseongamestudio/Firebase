@@ -3,6 +3,8 @@
 #define HAS_FIREBASE_SDK
 #endif
 using System;
+using System.Threading;
+using RiseOn.Bootstrapper;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
 #if HAS_FIREBASE_SDK
@@ -13,15 +15,15 @@ using Firebase.AppCheck;
 #endif
 
 namespace RiseOn.Firebase {
-    /// <summary>
-    /// Starts Firebase once per launch on its own, before the first scene loads: applies <see cref="FirebaseSettings"/> (App Check first, as it must come before any other Firebase call), checks Google Play services and asks the player to fix them, then creates the default app.<br/>
-    /// Packages that call Firebase await <see cref="WaitUntilCompleteAsync"/>; cross-package startup gates use <see cref="WaitUntilFirstAttemptFinishedAsync"/>.<br/>
-    /// If it fails, it waits for the one caller of <see cref="PopResultAsync"/> to retry; a game that uses Firebase does not run without it.<br/>
-    /// Where Firebase does not run (see <see cref="IsSupported"/>) it logs one error and completes at once with <see cref="FirebaseInitUnsupported"/>; the packages that use Firebase then stand still.
-    /// </summary>
+    /// <summary>Consumer state for the pack startup owned by its Bootstrapper step.</summary>
     public static class FirebaseInit {
         private static UniTaskCompletionSource completion           = new();
         private static UniTaskCompletionSource firstAttemptFinished = new();
+        internal static readonly FirebaseInitBootStep boot = new();
+        public static BootStep Boot => boot;
+        public static bool IsSimulated { get; private set; }
+        public static bool IsReady { get; private set; }
+        private static bool started;
         private static Attempt                 current              = new();
 #if HAS_FIREBASE_SDK
         private static bool                    configured;
@@ -30,37 +32,50 @@ namespace RiseOn.Firebase {
         /// <summary>Whether Firebase runs here: on Android, on iOS and in the Editor, not in a WebGL or desktop player.</summary>
         public static bool IsSupported => Application.isEditor || Application.platform is RuntimePlatform.Android or RuntimePlatform.IPhonePlayer;
 
-        /// <summary>
-        /// Completes on Unity's thread when the default app is ready; failures keep waiting until a retry succeeds.<br/>
-        /// On unsupported platforms it completes immediately without an app; check <see cref="IsSupported"/> before calling the SDK.<br/>
-        /// Never fails.
-        /// </summary>
+        /// <summary>Waits for the current Boot attempt; throws before Boot and when that attempt fails.</summary>
         public static UniTask WaitUntilCompleteAsync() {
-            return completion.Task;
+            if (!started) throw new InvalidOperationException("Run FirebaseInit.Boot first.");
+            return ReadCompletionAsync(current, completion);
+
+            static async UniTask ReadCompletionAsync(Attempt attempt, UniTaskCompletionSource completed) {
+                var result = await attempt.Result.Task;
+                if (result is FirebaseInitFailed failed) throw failed.Error;
+                await completed.Task;
+            }
         }
 
         /// <summary>
         /// Completes when the first initialization attempt ends in success, failure, or an unsupported platform; it does not mean Firebase is ready.<br/>
-        /// Multiple callers can observe it without consuming <see cref="PopResultAsync"/>; retries do not reset it, and each launch starts a new milestone.<br/>
+        /// Multiple callers can observe it; retries do not reset it, and each launch starts a new milestone.<br/>
         /// An SDK call that never returns keeps this task pending; use <see cref="WaitUntilCompleteAsync"/> before calling Firebase.
         /// </summary>
         public static UniTask WaitUntilFirstAttemptFinishedAsync() {
+            if (!started) throw new InvalidOperationException("Run FirebaseInit.Boot first.");
             return firstAttemptFinished.Task;
         }
 
-        /// <summary>
-        /// The result of the current run, for the one caller that handles a failure; a second call for the same run throws, so a failure never reaches two handlers.
-        /// </summary>
-        public static UniTask<FirebaseInitResult> PopResultAsync() {
-            if (current.Popped) throw new InvalidOperationException($"{nameof(FirebaseInit)}: the result of this run was already popped");
-
-            current.Popped = true;
-            return current.Result.Task;
+        internal static async UniTask<FirebaseInitResult> StartAsync(CancellationToken token) {
+            token.ThrowIfCancellationRequested();
+            started = true;
+            IsReady = false;
+            IsSimulated = false;
+            current = new Attempt { Token = token };
+            completion = new();
+            var attempt = current;
+            var firstAttempt = firstAttemptFinished;
+            try {
+                Run();
+                return await attempt.Result.Task.AttachExternalCancellation(token);
+            } catch (Exception error) { attempt.Result.TrySetException(error); throw; }
+            finally { firstAttempt.TrySetResult(); }
         }
 
         // Static state outlives a play session when the Editor skips the domain reload.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() {
+        internal static void ResetStatics() {
+            started = false;
+            IsReady = false;
+            IsSimulated = false;
             completion           = new UniTaskCompletionSource();
             firstAttemptFinished = new UniTaskCompletionSource();
             current              = new Attempt();
@@ -69,13 +84,27 @@ namespace RiseOn.Firebase {
 #endif
         }
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void Run() {
             if (!IsSupported) {
                 Debug.LogError($"{nameof(FirebaseInit)}: Firebase does not run on {Application.platform}, only on Android and iOS; the packages that use it stand still");
                 completion.TrySetResult();
                 firstAttemptFinished.TrySetResult();
                 current.Result.TrySetResult(new FirebaseInitUnsupported());
+                return;
+            }
+
+            if (Application.isEditor && FirebaseSettings.Current.editorStartup is not EditorStartup.Native) {
+                if (FirebaseSettings.Current.editorStartup is EditorStartup.Failure) {
+                    firstAttemptFinished.TrySetResult();
+                    current.Result.TrySetResult(new FirebaseInitFailed(new FirebaseInitException("Editor simulation failure")));
+                    return;
+                }
+
+                IsReady = true;
+                IsSimulated = true;
+                completion.TrySetResult();
+                firstAttemptFinished.TrySetResult();
+                current.Result.TrySetResult(new FirebaseInitSucceeded());
                 return;
             }
 
@@ -86,12 +115,17 @@ namespace RiseOn.Firebase {
 #if ((HAS_FIREBASE_SDK))
             static async UniTaskVoid RunAsync(Attempt attempt) {
                 var firstAttempt = firstAttemptFinished;
-                var result       = await AttemptAsync();
-                firstAttempt.TrySetResult();
-                attempt.Result.TrySetResult(result);
+                try {
+                    var result = await AttemptAsync(attempt);
+                    firstAttempt.TrySetResult();
+                    attempt.Result.TrySetResult(result);
+                } catch (Exception error) {
+                    firstAttempt.TrySetResult();
+                    attempt.Result.TrySetException(error);
+                }
 
                 // Runs on its own up to the first await, so the settings still apply before the first scene loads.
-                static async UniTask<FirebaseInitResult> AttemptAsync() {
+                static async UniTask<FirebaseInitResult> AttemptAsync(Attempt attempt) {
                     // A run that could not apply them tries again, still before any other Firebase call.
                     if (!configured) {
                         try {
@@ -113,6 +147,7 @@ namespace RiseOn.Firebase {
                     }
 
                     await UniTask.SwitchToMainThread();
+                    EnsureCurrent(attempt);
                     // Not only Google Play services: an Android build without google-services.json also gets UnavailableInvalid.
                     if (status is not DependencyStatus.Available) return Fail(new FirebaseInitException($"the dependency check returned {status}"));
 
@@ -124,19 +159,14 @@ namespace RiseOn.Firebase {
                     }
 
                     Debug.Log($"{nameof(FirebaseInit)}: ready ({app.Options.ProjectId})");
+                    IsReady = true;
                     completion.TrySetResult();
                     return new FirebaseInitSucceeded();
 
                     static FirebaseInitResult Fail(FirebaseInitException error) {
                         Debug.LogError($"{nameof(FirebaseInit)}: {error.Message}{(error.InnerException != null ? $" ({error.InnerException.Message})" : "")}; waiting for a retry");
-                        return new FirebaseInitFailed(error, RetryAsync);
+                        return new FirebaseInitFailed(error);
 
-                        // The retrying caller owns the new run, so nobody can pop it.
-                        static UniTask<FirebaseInitResult> RetryAsync() {
-                            current = new Attempt { Popped = true };
-                            RunAsync(current).Forget();
-                            return current.Result.Task;
-                        }
                     }
 
                     static void SetUpAppCheck(FirebaseSettings settings) {
@@ -208,9 +238,14 @@ namespace RiseOn.Firebase {
         /// <summary>The EditorUserSettings key of the App Check debug token the Editor uses.</summary>
         internal const string AppCheckEditorTokenKey = "RiseOn.Firebase.AppCheckDebugToken";
 
+        private static void EnsureCurrent(Attempt attempt) {
+            attempt.Token.ThrowIfCancellationRequested();
+            if (!ReferenceEquals(current, attempt)) throw new OperationCanceledException("Startup attempt superseded");
+        }
+
         private sealed class Attempt {
+            public CancellationToken Token;
             public readonly UniTaskCompletionSource<FirebaseInitResult> Result = new();
-            public          bool                                        Popped;
         }
     }
 }
