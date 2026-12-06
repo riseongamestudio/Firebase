@@ -1,5 +1,6 @@
 {
     "name": "RiseOn.Firebase.Tests.PlayMode",
+    "rootNamespace": "RiseOn.Firebase.Tests.PlayMode",
     "references": [
         "RiseOn.Firebase",
         "RiseOn.Bootstrapper",

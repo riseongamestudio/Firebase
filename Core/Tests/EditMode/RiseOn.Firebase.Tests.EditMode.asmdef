@@ -1,5 +1,6 @@
 {
     "name": "RiseOn.Firebase.Tests.EditMode",
+    "rootNamespace": "RiseOn.Firebase.Tests.EditMode",
     "references": [
         "RiseOn.Firebase",
         "RiseOn.Bootstrapper",
