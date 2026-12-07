@@ -191,7 +191,7 @@ namespace RiseOn.Firebase.Editor {
                     // controls laid out side by side each add their own margins and stand past the section's border.
                     // The label keeps its column; on a narrow page the button gives up a third of what is left to the account.
                     var line    = EditorGUILayout.GetControlRect();
-                    var value   = EditorGUI.PrefixLabel(line, new GUIContent("Google account"));
+                    var value   = EditorGUI.PrefixLabel(line, new GUIContent("Google account", "Google account"), Section.CutLabel);
                     var refresh = new Rect(value.xMax - Section.ButtonWidth, line.y, Section.ButtonWidth, line.height);
                     var room    = Mathf.Max(0, refresh.x - Section.LabelGap - value.x);
                     var width   = room >= 110 + 60 ? 110 : room * 2 / 3;

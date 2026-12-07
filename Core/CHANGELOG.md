@@ -6,6 +6,13 @@ Mọi thay đổi đáng kể của `com.riseon.firebase` được ghi ở đây
 
 ## [Unreleased]
 
+## [5.0.1] - 2026-12-07
+
+### Thay đổi
+
+- Developer cài Bootstrapper 3.0.1 và Utils 5.1.3 theo bảng README. Developer mở trang Firebase ở cửa sổ hẹp thấy nhãn Google account rút bằng dấu ba chấm kèm tooltip như nhãn Debug in Dev Builds và tên file cấu hình.
+- Developer có Boot Failed kèm Retry thấy lỗi khởi động đúng một lần; người gọi `WaitUntilCompleteAsync` vẫn nhận exception.
+
 ## [5.0.0] - 2026-12-06
 
 - Dev cấu hình Error title / Error message trong Bootstrapper cho lỗi Firebase; báo cáo vẫn giữ lỗi SDK. Dev chỉnh Editor simulation trong mục Startup.

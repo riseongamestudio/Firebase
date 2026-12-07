@@ -21,9 +21,9 @@ Dev bấm **Create settings** để tạo asset; mở trang chỉ đọc trạng
 | Unity | 6000.3 | Dev cài qua Unity Hub | Dev mở và build project |
 | Odin Inspector | Bản hỗ trợ Unity 6000.3 | Dev cài từ Asset Store | Dev dùng trang settings; thiếu Odin chỉ assembly Requirements báo lỗi |
 | `com.google.firebase.app` | 13.17.0 | Package Manager tự lấy từ registry RiseOn | Dev khởi tạo app Firebase native |
-| `com.riseon.utils` | 5.1.1 | Package Manager tự lấy từ registry RiseOn | Dev dùng controls và refactor trong Editor |
+| `com.riseon.utils` | 5.1.3 | Package Manager tự lấy từ registry RiseOn | Dev dùng controls và refactor trong Editor |
 | `com.cysharp.unitask` | 2.5.11 | Package Manager tự lấy từ OpenUPM | Dev await API runtime của pack |
-| `com.riseon.bootstrapper` | 3.0.0 | Package Manager tự lấy từ registry RiseOn | Dev điều phối Boot và recovery |
+| `com.riseon.bootstrapper` | 3.0.1 | Package Manager tự lấy từ registry RiseOn | Dev điều phối Boot và recovery |
 
 ## Cài đặt
 
@@ -37,7 +37,7 @@ Dev dùng scope rộng; scope `com.google.firebase` cụ thể hơn sẽ đượ
     { "name": "RiseOn", "url": "https://upm.riseongamestudio.com", "scopes": ["com.riseon", "com.google.firebase"] },
     { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.cysharp", "com.google", "com.annulusgames"] }
   ],
-  "dependencies": { "com.riseon.firebase": "5.0.0" }
+  "dependencies": { "com.riseon.firebase": "5.0.1" }
 }
 ```
 <!-- /riseon:self-install -->

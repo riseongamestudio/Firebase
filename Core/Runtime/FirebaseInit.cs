@@ -66,7 +66,7 @@ namespace RiseOn.Firebase {
             try {
                 Run();
                 return await attempt.Result.Task.AttachExternalCancellation(token);
-            } catch (Exception error) { attempt.Result.TrySetException(error); throw; }
+            } catch (Exception error) { attempt.Fail(error); throw; }
             finally { firstAttempt.TrySetResult(); }
         }
 
@@ -121,7 +121,7 @@ namespace RiseOn.Firebase {
                     attempt.Result.TrySetResult(result);
                 } catch (Exception error) {
                     firstAttempt.TrySetResult();
-                    attempt.Result.TrySetException(error);
+                    attempt.Fail(error);
                 }
 
                 // Runs on its own up to the first await, so the settings still apply before the first scene loads.
@@ -243,9 +243,15 @@ namespace RiseOn.Firebase {
             if (!ReferenceEquals(current, attempt)) throw new OperationCanceledException("Startup attempt superseded");
         }
 
-        private sealed class Attempt {
+        internal sealed class Attempt {
             public CancellationToken Token;
             public readonly UniTaskCompletionSource<FirebaseInitResult> Result = new();
+
+            // A Retry drops a failed attempt; reading its error now keeps the finalizer from logging it as unobserved. Awaiters still receive it.
+            public void Fail(Exception error) {
+                Result.TrySetException(error);
+                try { Result.Task.GetAwaiter().GetResult(); } catch (Exception) { }
+            }
         }
     }
 }
