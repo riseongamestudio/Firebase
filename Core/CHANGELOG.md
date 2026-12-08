@@ -6,6 +6,8 @@ Mọi thay đổi đáng kể của `com.riseon.firebase` được ghi ở đây
 
 ## [Unreleased]
 
+## [6.0.0] - 2026-12-08
+
 
 ### Thay đổi
 
