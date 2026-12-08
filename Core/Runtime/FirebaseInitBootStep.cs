@@ -8,8 +8,12 @@ namespace RiseOn.Firebase {
     internal enum FirebaseBootStage { Initialize }
 
     internal sealed class FirebaseInitBootStep : BootStep {
-        public override BootStepSettings Settings => FirebaseSettings.Current.boot;
-        public override UnityEngine.Object SettingsOwner => FirebaseSettings.Current;
+        public override BootStepSettings CreateDefaults() {
+            var result = new BootStepSettings { FailureTitle = "Connection unavailable", FailureMessage = "We could not connect to the game services. Please check your connection and try again." };
+            result.Stages.Add(new("Initialize", "Connecting services"));
+
+            return result;
+        }
         public override string Name => "Firebase";
         public override bool CanRetry => true;
         public override void Declare(BootDeclaration declaration) {
@@ -36,7 +40,7 @@ namespace RiseOn.Firebase {
             return await ExecuteAsync(context, token);
         }
         private BootResult Failure(Exception error) {
-            return BootResult.Failed(new BootFailure("RiseOn.Firebase", error.GetType().Name, "Initialize", Settings.FailureTitle, Settings.FailureMessage,
+            return BootResult.Failed(new BootFailure("RiseOn.Firebase", error.GetType().Name, "Initialize", CreateDefaults().FailureTitle, CreateDefaults().FailureMessage,
                 new[] { BootAction.Retry }, exception: error));
         }
     }

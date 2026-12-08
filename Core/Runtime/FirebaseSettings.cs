@@ -29,14 +29,7 @@ namespace RiseOn.Firebase {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetCache() { current = null; }
 
-        [SerializeField, HideInInspector]
-        internal BootStepSettings boot = CreateBoot();
-        private static BootStepSettings CreateBoot() {
-            var result = new BootStepSettings { FailureTitle = "Connection unavailable", FailureMessage = "We could not connect to the game services. Please check your connection and try again." };
-            result.Stages.Add(new("Initialize", "Connecting services"));
 
-            return result;
-        }
 
         [SerializeField, LabelText("Editor simulation")]
         [Tooltip("Success uses the pack simulation without contacting Firebase. Failure tests Boot recovery. Native uses the installed Firebase SDK and project config.")]

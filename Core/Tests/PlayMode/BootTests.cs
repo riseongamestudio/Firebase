@@ -12,7 +12,7 @@ namespace RiseOn.Firebase.Tests {
         [Test] public void BeforeBootFailsWithoutStarting() { Assert.Throws<InvalidOperationException>(() => FirebaseInit.WaitUntilCompleteAsync()); Assert.That(FirebaseInit.IsReady, Is.False); }
         [Test] public async Task SuccessComesFromSimulationAndBlocksByDefault() {
             FirebaseSettings.Current.editorStartup = EditorStartup.Success;
-            Assert.That(FirebaseInit.Boot.Settings.Background, Is.False);
+            Assert.That(FirebaseInit.Boot.CreateDefaults().Background, Is.False);
             var result = await FirebaseInit.Boot.ExecuteAsync(null, default);
             Assert.That(result.Outcome, Is.EqualTo(BootOutcome.Succeeded));
             Assert.That(result.Source, Is.EqualTo("Editor simulation"));
