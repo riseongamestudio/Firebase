@@ -97,8 +97,8 @@ namespace RiseOn.Firebase.Editor {
             public byte[] Integer() {
                 var value = Read(IntegerTag);
                 var skip  = 0;
-                while (skip < value.Length - 1 && value[skip] == 0) skip++;
-                if (skip == 0) return value;
+                while (skip < value.Length - 1 && value[skip] is 0) skip++;
+                if (skip is 0) return value;
 
                 var trimmed = new byte[value.Length - skip];
                 Buffer.BlockCopy(value, skip, trimmed, 0, trimmed.Length);

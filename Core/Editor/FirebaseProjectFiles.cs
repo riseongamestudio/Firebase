@@ -2,8 +2,11 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
+using System.Xml;
 using System.Xml.Linq;
-using Google.MiniJSON;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using UnityEditor;
 using UnityEditor.Build;
 
@@ -27,10 +30,10 @@ namespace RiseOn.Firebase.Editor {
         public bool Exists => Path != null;
 
         internal FirebaseConfigFile(IReadOnlyList<string> paths, string projectId, IReadOnlyList<string> appIds, string error) {
-            Paths     = paths;
-            Path      = paths.FirstOrDefault();
+            Paths     = Array.AsReadOnly(paths.ToArray());
+            Path      = Paths.FirstOrDefault();
             ProjectId = projectId;
-            AppIds    = appIds ?? Array.Empty<string>();
+            AppIds    = Array.AsReadOnly((appIds ?? Array.Empty<string>()).ToArray());
             Error     = error;
         }
     }
@@ -48,23 +51,33 @@ namespace RiseOn.Firebase.Editor {
                 return android ??= ReadAndroid(Find(AndroidFileName));
 
                 static FirebaseConfigFile ReadAndroid(string[] paths) {
-                    if (paths.Length != 1) return new FirebaseConfigFile(paths, null, null, null);
+                    if (paths.Length is not 1) return new FirebaseConfigFile(paths, null, null, null);
 
                     var path = paths[0];
 
                     try {
-                        var root      = (Dictionary<string, object>)Json.Deserialize(File.ReadAllText(path));
-                        var info      = (Dictionary<string, object>)root["project_info"];
-                        var projectId = (string)info["project_id"];
-                        var packages  = ((List<object>)root["client"])
-                            .Cast<Dictionary<string, object>>()
-                            .Select(client => (string)((Dictionary<string, object>)((Dictionary<string, object>)client["client_info"])["android_client_info"])["package_name"])
-                            .ToArray();
-                        return new FirebaseConfigFile(paths, projectId, packages, null);
+                        return ParseAndroid(paths, File.ReadAllText(path));
                     } catch (Exception e) {
                         return new FirebaseConfigFile(paths, null, null, e.Message);
                     }
                 }
+            }
+        }
+
+        internal static FirebaseConfigFile ParseAndroid(IReadOnlyList<string> paths, string text) {
+            using var input = new StringReader(text);
+            using var reader = new JsonTextReader(input) { DateParseHandling = DateParseHandling.None, MaxDepth = 32 };
+            var root = JObject.Load(reader, new JsonLoadSettings { DuplicatePropertyNameHandling = DuplicatePropertyNameHandling.Error });
+            if (reader.Read()) throw new FormatException("Unexpected content after the Firebase config.");
+            var projectId = ReadString((root["project_info"] as JObject)?["project_id"]);
+            if (root["client"] is not JArray { Count: > 0 } clients) throw new FormatException("Expected Firebase Android clients.");
+            var apps = clients.Select(client => ReadString((((client as JObject)?["client_info"] as JObject)?["android_client_info"] as JObject)?["package_name"])).ToArray();
+            return new FirebaseConfigFile(paths, projectId, apps, null);
+
+            static string ReadString(JToken token) {
+                if (token?.Type is not JTokenType.String || string.IsNullOrWhiteSpace((string)token))
+                    throw new FormatException("Expected a nonempty Firebase project or package string.");
+                return (string)token;
             }
         }
         public static FirebaseConfigFile IOS {
@@ -72,22 +85,39 @@ namespace RiseOn.Firebase.Editor {
                 return ios ??= ReadIOS(Find(IOSFileName));
 
                 static FirebaseConfigFile ReadIOS(string[] paths) {
-                    if (paths.Length != 1) return new FirebaseConfigFile(paths, null, null, null);
+                    if (paths.Length is not 1) return new FirebaseConfigFile(paths, null, null, null);
 
                     var path = paths[0];
 
                     try {
-                        var dict   = XDocument.Load(path).Root!.Element("dict")!.Elements().ToArray();
-                        var values = new Dictionary<string, string>();
-                        for (var i = 0; i + 1 < dict.Length; i += 2) values[dict[i].Value] = dict[i + 1].Value;
-
-                        values.TryGetValue("PROJECT_ID", out var projectId);
-                        values.TryGetValue("BUNDLE_ID", out var bundleId);
-                        return new FirebaseConfigFile(paths, projectId, bundleId != null ? new[] { bundleId } : null, null);
+                        return ParseIOS(paths, File.ReadAllText(path));
                     } catch (Exception e) {
                         return new FirebaseConfigFile(paths, null, null, e.Message);
                     }
                 }
+            }
+        }
+
+        internal static FirebaseConfigFile ParseIOS(IReadOnlyList<string> paths, string text) {
+            // Apple's plist has a public DOCTYPE. Never resolve external entities.
+            using var input = new StringReader(text);
+            using var reader = XmlReader.Create(input, new XmlReaderSettings { DtdProcessing = DtdProcessing.Ignore, XmlResolver = null });
+            var root = XDocument.Load(reader).Root;
+            if (root?.Name is not { LocalName: "plist", NamespaceName: "" } || root.Elements().Count() is not 1 || root.Element("dict") == null)
+                throw new FormatException("Expected a plist dictionary.");
+            var entries = root.Element("dict").Elements().ToArray();
+            if (entries.Length % 2 is not 0) throw new FormatException("A plist key has no value.");
+            var values = new Dictionary<string, XElement>(StringComparer.Ordinal);
+            for (var i = 0; i < entries.Length; i += 2) {
+                if (entries[i].Name is not { LocalName: "key", NamespaceName: "" } || entries[i].HasElements || !values.TryAdd(entries[i].Value, entries[i + 1]))
+                    throw new FormatException("Expected unique plist keys.");
+            }
+            return new FirebaseConfigFile(paths, ReadString(values, "PROJECT_ID"), new[] { ReadString(values, "BUNDLE_ID") }, null);
+
+            static string ReadString(IReadOnlyDictionary<string, XElement> values, string key) {
+                if (!values.TryGetValue(key, out var value) || value.Name is not { LocalName: "string", NamespaceName: "" } || value.HasElements || string.IsNullOrWhiteSpace(value.Value))
+                    throw new FormatException("Expected a nonempty plist string for " + key + ".");
+                return value.Value;
             }
         }
 
@@ -104,7 +134,18 @@ namespace RiseOn.Firebase.Editor {
         public static string ProjectId {
             get {
                 var ids = new[] { Android.ProjectId, IOS.ProjectId }.Where(id => !string.IsNullOrEmpty(id)).Distinct().ToArray();
-                return ids.Length == 1 ? ids[0] : null;
+                return ids.Length is 1 ? ids[0] : null;
+            }
+        }
+
+        internal static string VerifiedProjectId {
+            get {
+                var hasAndroid = Android.Paths.Count > 0;
+                var hasIos = IOS.Paths.Count > 0;
+                if (!hasAndroid && !hasIos) return null;
+                if (hasAndroid && Problems(BuildTarget.Android).Any()) return null;
+                if (hasIos && Problems(BuildTarget.iOS).Any()) return null;
+                return ProjectId;
             }
         }
 
@@ -115,7 +156,15 @@ namespace RiseOn.Firebase.Editor {
         /// What is wrong with the config file a build for <paramref name="target"/> ships: missing, more than one, unreadable, made for another app id than Player Settings builds, or naming another project than the other platform's file.
         /// </summary>
         public static IEnumerable<(string Message, ProblemFix Fix, IReadOnlyList<string> Paths)> Problems(BuildTarget target) {
-            var (file, other, name, platform) = target is BuildTarget.iOS ? (IOS, Android, IOSFileName, NamedBuildTarget.iOS) : (Android, IOS, AndroidFileName, NamedBuildTarget.Android);
+            var (file, other, platform) = target switch {
+                BuildTarget.Android => (Android, IOS, NamedBuildTarget.Android),
+                BuildTarget.iOS => (IOS, Android, NamedBuildTarget.iOS),
+                _ => throw new ArgumentOutOfRangeException(nameof(target))
+            };
+            return Problems(file, other, PlayerSettings.GetApplicationIdentifier(platform), target is BuildTarget.iOS ? IOSFileName : AndroidFileName);
+        }
+
+        internal static IEnumerable<(string Message, ProblemFix Fix, IReadOnlyList<string> Paths)> Problems(FirebaseConfigFile file, FirebaseConfigFile other, string applicationId, string name = "Firebase config") {
             if (!file.Exists) {
                 yield return ($"No {name} under Assets. Download it from the Firebase console, Project settings > Your apps.", ProblemFix.Console, file.Paths);
                 yield break;
@@ -132,7 +181,8 @@ namespace RiseOn.Firebase.Editor {
                 yield break;
             }
 
-            var applicationId = PlayerSettings.GetApplicationIdentifier(platform);
+            if (!Regex.IsMatch(file.ProjectId ?? "", @"\A[a-z][a-z0-9-]{4,28}[a-z0-9]\z"))
+                yield return ($"{file.Path} needs a valid Firebase project ID.", ProblemFix.Open, file.Paths);
             if (!file.AppIds.Contains(applicationId)) yield return ($"{file.Path} is for {string.Join(", ", file.AppIds)}, but Player Settings build {applicationId}.", ProblemFix.PlayerSettings, file.Paths);
             if (other.ProjectId != null && other.ProjectId != file.ProjectId) yield return ($"{file.Path} names project {file.ProjectId}, {other.Path} names {other.ProjectId}.", ProblemFix.Select, new[] { file.Path, other.Path });
         }

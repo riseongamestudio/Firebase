@@ -1,61 +1,59 @@
 # RiseOn Firebase
 
-Dev cấu hình pack tại **Project Settings > RiseOn > Firebase** và cấu hình bước khởi động tại **RiseOn > Bootstrapper**.
-Dev bấm **Create settings** để tạo asset; mở trang chỉ đọc trạng thái, không tạo asset.
+Configure the pack at **Project Settings > RiseOn > Firebase**, and startup at **RiseOn > Bootstrapper**. Click **Create settings** to create an asset; opening the page only reads state.
 
-## Mục lục
+## Contents
 
-- [Yêu cầu](#yêu-cầu)
-- [Cài đặt](#cài-đặt)
-- [Tổng quan](#tổng-quan)
-- [Hướng dẫn nhanh](#hướng-dẫn-nhanh)
-- [Cài đặt của project](#cài-đặt-của-project)
-- [Thành phần](#thành-phần)
-- [Lịch sử thay đổi](#lịch-sử-thay-đổi)
-- [Giấy phép](#giấy-phép)
+- [Requirements](#requirements)
+- [Installation](#installation)
+- [Overview](#overview)
+- [Quick start](#quick-start)
+- [Project settings](#project-settings)
+- [App Check](#app-check)
+- [Console access](#console-access)
+- [Components](#components)
+- [Change log](#change-log)
+- [License](#license)
 
-## Yêu cầu
+## Requirements
 
-| Phụ thuộc | Version tối thiểu | Cách có | Dev dùng cho |
+| Dependency | Minimum version | Installation | Purpose |
 |---|---|---|---|
-| Unity | 6000.3 | Dev cài qua Unity Hub | Dev mở và build project |
-| Odin Inspector | Bản hỗ trợ Unity 6000.3 | Dev cài từ Asset Store | Dev dùng trang settings; thiếu Odin chỉ assembly Requirements báo lỗi |
-| `com.google.firebase.app` | 13.17.0 | Package Manager tự lấy từ registry RiseOn | Dev khởi tạo app Firebase native |
-| `com.riseon.utils` | 6.0.0 | Package Manager tự lấy từ registry RiseOn | Dev dùng controls và refactor trong Editor |
-| `com.cysharp.unitask` | 2.5.11 | Package Manager tự lấy từ OpenUPM | Dev await API runtime của pack |
-| `com.riseon.bootstrapper` | 4.0.0 | Package Manager tự lấy từ registry RiseOn | Dev điều phối Boot và recovery |
+| Unity | 6000.3 | Unity Hub | Editor and builds |
+| Odin Inspector | Compatible with Unity 6000.3 | Licensed Asset Store SDK | Settings; only Requirements reports missing Odin |
+| `com.google.firebase.app` | 13.17.0 | RiseOn registry through package.json | Native Firebase app |
+| `com.riseon.utils` | 6.1.3 | RiseOn registry through package.json | Editor controls and refactoring |
+| `com.cysharp.unitask` | 2.5.11 | OpenUPM through package.json | Runtime async APIs |
+| `com.riseon.bootstrapper` | 4.0.2 | RiseOn registry through package.json | Boot and recovery |
+| `com.unity.nuget.newtonsoft-json` | 3.2.1 | Unity Package Manager | Structured JSON configuration, duplicate-key/type validation |
 
-## Cài đặt
+## Installation
 
-Dev cài Odin trước, rồi thêm các registry còn thiếu vào `Packages/manifest.json`.
-Dev dùng scope rộng; scope `com.google.firebase` cụ thể hơn sẽ được ưu tiên so với `com.google`.
+Install Odin first, then add missing registries to `Packages/manifest.json`. Use broad scopes; the more specific `com.google.firebase` scope takes precedence over `com.google`.
 
 <!-- riseon:self-install -->
 ```json
 {
   "scopedRegistries": [
-    { "name": "RiseOn", "url": "https://upm.riseongamestudio.com", "scopes": ["com.riseon", "com.google.firebase"] },
-    { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.cysharp", "com.google", "com.annulusgames"] }
+    {"name":"RiseOn","url":"https://upm.riseongamestudio.com","scopes":["com.riseon","com.google.firebase"]},
+    {"name":"OpenUPM","url":"https://package.openupm.com","scopes":["com.cysharp","com.google","com.annulusgames"]}
   ],
-  "dependencies": { "com.riseon.firebase": "6.0.0" }
+  "dependencies": {"com.riseon.firebase":"6.1.0"}
 }
 ```
 <!-- /riseon:self-install -->
 
-Dev dùng source local bằng `"com.riseon.firebase": "file:D:/path/to/Firebase/Core"`.
-Dev cài qua Git URL vẫn khai đủ registry để Package Manager resolve dependency:
+Local source: `"com.riseon.firebase":"file:D:/path/to/Firebase/Core"`. Git installation still needs dependency registries:
 
 ```text
 https://github.com/riseongamestudio/Firebase.git?path=/Core
 ```
 
-## Tổng quan
+## Overview
 
-Dev để `FirebaseInit.Boot` được Bootstrapper phát hiện; step mặc định bật và chặn gameplay.
-Tác giả adapter khai `Requires(FirebaseInit.Boot)`; native Firebase chỉ được dùng khi IsReady và không IsSimulated.
-Dev chọn Editor simulation = Success để thử Boot không liên hệ Firebase; Failure để thử recovery, Native để dùng SDK thật với config của project.
+Bootstrapper discovers `FirebaseInit.Boot`, enabled and blocking gameplay by default. Adapters declare `Requires(FirebaseInit.Boot)`; use native Firebase only when IsReady and not IsSimulated. Editor simulation Success tests Boot without contacting Firebase; Failure tests recovery; Native uses the real SDK and project configuration.
 
-## Hướng dẫn nhanh
+## Quick start
 
 ```csharp
 using RiseOn.Bootstrapper;
@@ -68,61 +66,63 @@ if (result.Outcome is BootOutcome.Succeeded && !FirebaseInit.IsSimulated) {
 }
 ```
 
-Dev đọc Failure.Domain/Code/Phase/Exception khi Failed; Bootstrapper cho người chơi Retry, không cung cấp Continue thiếu app Firebase.
-Dev gọi WaitUntilCompleteAsync trước Boot nhận InvalidOperationException; attempt lỗi truyền FirebaseInitException thay vì chờ vô hạn.
-Dev dùng WaitUntilFirstAttemptFinishedAsync sau khi Boot bắt đầu để quan sát lần đầu kết thúc; milestone này không chứng minh Firebase ready và không mở prerequisite.
-Dev lấy lại `Boot.WhenReady()` sau Retry để quan sát attempt mới.
+On Failed, inspect Failure.Domain/Code/Phase/Exception. Bootstrapper offers Retry, with no Continue without a Firebase app. WaitUntilCompleteAsync before Boot throws InvalidOperationException; a failed attempt propagates FirebaseInitException rather than waiting indefinitely.
 
-## Nền tảng khác
+`WaitUntilReadyAsync(token)` exposes the current Boot attempt as a shared .NET Task for adapter startup. It propagates attempt failures; canceling one caller does not cancel Firebase or other callers. Call it only after Firebase Boot starts, and obtain a new task after Retry.
 
-Dev build desktop/WebGL không bị validator cấu hình mobile chặn.
-Dev chạy FirebaseInit.Boot trên player đó nhận NotApplicable, lý do hỗ trợ Android/iOS và đúng một log lỗi Firebase; IsReady là false, SDK native không được gọi.
-Dev tắt step nhận Skipped từ Bootstrapper kèm lý do; adapter không coi bước bị tắt là native ready.
+WaitUntilFirstAttemptFinishedAsync observes the first attempt after Boot starts; it does not prove readiness or open a prerequisite. Obtain a new `Boot.WhenReady()` after Retry.
 
-## Cài đặt của project
+## Other platforms
 
-Dev bấm Create settings để lưu `Assets/RiseOn/Firebase/Resources/RiseOnFirebaseSettings.asset`.
-Dev sửa settings để lưu ngay với Undo; trang không có buffer chờ Apply nên rời trang không cần hỏi.
-Dev bấm Configure startup để sửa thứ tự, progress và recovery ở Bootstrapper.
-Dev tải config Android/iOS từ Firebase console và đặt trong Assets; app ID phải khớp Player Settings, build Android/iOS báo lỗi rõ nếu thiếu hoặc xung đột.
-Dev chọn Native khi thử với dịch vụ thật trong Editor; Success/Failure chỉ mô phỏng kết quả và không tạo app native.
-Dev cấu hình Log level trước Boot; native step đặt App Check trước mọi Firebase call, kiểm Google Play services rồi tạo default app.
+Desktop/WebGL builds are not blocked by mobile configuration validation. On those Players, FirebaseInit.Boot returns NotApplicable with an Android/iOS support reason and exactly one Firebase error log. IsReady remains false and no native SDK is called. Disabling the step produces Bootstrapper Skipped with a reason; adapters must not treat it as native readiness.
+
+## Project settings
+
+Create settings saves `Assets/RiseOn/Firebase/Resources/RiseOnFirebaseSettings.asset`. Field edits save immediately with Undo; no pending Apply buffer or leave-page prompt exists. Configure startup opens Bootstrapper order, progress, and recovery.
+
+Download Android/iOS configuration from Firebase Console into Assets. App IDs must match Player Settings; mobile builds report missing/conflicting configuration. Keep project/app IDs as strings. Build, settings, and sender share validation; duplicate keys, missing identity, and wrongly typed plist values require re-downloading configuration. The [Google Cloud project ID](https://cloud.google.com/resource-manager/docs/creating-managing-projects) has 6-30 characters, starts with a lowercase letter, contains lowercase letters/digits/hyphens, and cannot end with a hyphen.
+
+Use Native for real Editor service tests; Success/Failure create no native app. Configure Log level before Boot. The native step sets App Check before all Firebase calls, checks Google Play services, then creates the default app.
 
 ## App Check
 
-Dev bật App Check khi cần, cài `com.google.firebase.app-check` cùng version 13.17.0 từ registry RiseOn và đăng ký app ở Firebase console.
-Dev dùng App Attest trên iOS hoặc chọn DeviceCheck; App Attest dùng DeviceCheck trước iOS 14 theo SDK.
-Dev dùng debug provider cho Development Build khi bật Debug in Dev Builds; Editor Native dùng debug provider và token riêng trong UserSettings.
-Dev chỉ enforce App Check ở console khi build cấp token đã đến người chơi.
-Dev giữ token và service account key ngoài repository và ngoài asset build.
+Enable App Check when needed, install `com.google.firebase.app-check` 13.17.0 from RiseOn, and register the app in Firebase Console. Use App Attest or DeviceCheck on iOS; the SDK uses DeviceCheck before iOS 14 for App Attest. Debug in Dev Builds enables the debug provider for Development Builds; Editor Native uses that provider and a separate token in UserSettings. Enforce in Console only after token-providing builds reach players. Keep tokens and service-account keys outside repositories and build assets.
 
-## Truy cập console
+## Console access
 
-Dev chọn Firebase CLI hoặc Service Account ở Console access khi dùng tool Pull/Push của Remote Config.
-Dev cài `npm install -g firebase-tools` nếu chọn CLI, rồi bấm Sign in; dev bấm refresh để kiểm lại trạng thái.
-Dev chọn key ngoài project nếu dùng Service Account; tool dùng quyền tài khoản đó để truy cập project.
-Dev xem lỗi cấu hình/quyền trên trang Firebase và mở đúng nơi sửa qua nút tương ứng.
+Choose Access under **RiseOn > Firebase**; EditorUserSettings stores the selection per user.
 
-## Thành phần
+| Access | Notifications Cloud send/validate | Setup |
+|---|---|---|
+| Firebase CLI | Unsupported; Cloud links to the following alternatives | `npm install -g firebase-tools`, Sign in, Refresh; supported tools such as Remote Config use it |
+| Google Cloud CLI | Supported with the developer's Google account; no service-account key | Install [Google Cloud CLI](https://cloud.google.com/sdk/docs/install), select the mode, Sign in opens `gcloud auth application-default login`; complete login then Refresh |
+| Service Account | Supported | Choose JSON outside the project with permissions on the target; also supported by Remote Config |
 
-| API | Dev dùng cho |
+Push tools use ADC. Remote Config currently supports only Firebase CLI and Service Account. Firebase CLI sign-in or `gcloud auth login` does not replace ADC. The tool runs `gcloud auth application-default print-access-token`, obtains email/expiry through tokeninfo, and caches in memory until one minute before expiry. Without an email it shows `gcloud ADC`. Refresh rechecks credentials after account changes. No set-quota-project is required: ADC requests use `x-goog-user-project` for the verified target project.
+
+Sending needs `cloudmessaging.messages.create`, for example **Firebase Cloud Messaging API Admin**. ADC also needs `serviceusage.services.use`, for example **Service Usage Consumer**, on the target. Enable **Firebase Cloud Messaging API** (`fcm.googleapis.com`). Problems for missing CLI/ADC, rejected tokens, missing permission, or disabled API provide repair guidance. [ADC and REST](https://cloud.google.com/docs/authentication/rest) and [quota project permissions](https://cloud.google.com/docs/quotas/set-quota-project). The Firebase page shows configuration/access errors and buttons to their repair location.
+
+## Components
+
+| API | Contract |
 |---|---|
-| FirebaseInit.Boot | Dev await outcome; tác giả adapter khai Requires |
-| FirebaseInit.IsReady | Dev kiểm attempt đã sẵn sàng |
-| FirebaseInit.IsSimulated | Dev phân biệt simulation với app Firebase native |
-| FirebaseInit.IsSupported | Dev kiểm Editor/Android/iOS trước thao tác Firebase |
-| FirebaseInit.WaitUntilCompleteAsync | Dev await attempt đã bắt đầu, nhận exception khi lỗi |
+| FirebaseInit.Boot | Await its outcome; adapters declare Requires |
+| FirebaseInit.IsReady | Check current-attempt readiness |
+| FirebaseInit.IsSimulated | Distinguish simulation from a native app |
+| FirebaseInit.IsSupported | Check Editor/Android/iOS before Firebase operations |
+| FirebaseInit.WaitUntilCompleteAsync | Await a started attempt, propagating failure |
+| FirebaseInit.WaitUntilReadyAsync | Await the current Boot attempt with a cancellable .NET Task |
 
-## Lịch sử thay đổi
+## Change log
 
-Dev nâng cấp xem [CHANGELOG.md](CHANGELOG.md) và thực hiện các bước trong mục Unreleased.
+Upgraders read [CHANGELOG.md](CHANGELOG.md) and the Unreleased migration notes.
 
-## Profile khởi động
+## Boot profiles
 
-Dev cấu hình bật/tắt, chặn/nền, predecessor, weight, text, action lỗi và ngưỡng chậm trong **Project Settings > RiseOn > Bootstrapper**, theo từng profile. Pack chỉ khai `CreateDefaults()` và dependency bắt buộc; settings nghiệp vụ vẫn thuộc pack này.
+Configure enabled state, blocking/background execution, predecessors, weight, text, failure actions, and slow thresholds per profile in **Project Settings > RiseOn > Bootstrapper**. The pack declares only `CreateDefaults()` and required dependencies; business settings stay here.
 
-Auto mặc định kích hoạt boot một lần từ scene đầu tiên (scene chưa gán dùng Default). Dev muốn kích hoạt chủ động tắt Auto và gọi `BootSdk.Start(BootProfiles.Gameplay)` sau khi Apply profile keys; hàm trả ngay cùng `BootRun` khi gọi lại cùng profile. Dev `await BootSdk.Completed` để chờ bước chặn hoặc gọi `WhenReady()` trên BootStep tương ứng của pack để đọc kết quả bước. Chờ trước kích hoạt hoặc bước bị tắt báo lỗi rõ; profile khác sau kích hoạt bị từ chối. Dev đọc Snapshot/Report để xem cả bước nền.
+Auto starts Boot once from the first scene (unassigned scenes use Default). For explicit start, disable Auto and call `BootSdk.Start(BootProfiles.Gameplay)` after applying profile keys. It returns immediately and returns the same BootRun for repeated calls with the same profile. Await `BootSdk.Completed` for blocking steps or the pack BootStep's `WhenReady()` for its outcome. Waiting before activation or on a disabled step fails explicitly; another profile after activation is rejected. Snapshot/Report includes background steps.
 
-## Giấy phép
+## License
 
-Dev phân phối xem giấy phép MIT trong [LICENSE.md](LICENSE.md).
+Distributors read the MIT [LICENSE.md](LICENSE.md).

@@ -1,173 +1,156 @@
-# Lịch sử thay đổi
+# Change log
 
-Mọi thay đổi đáng kể của `com.riseon.firebase` được ghi ở đây. Định dạng theo
-[Keep a Changelog](https://keepachangelog.com/vi/1.1.0/), đánh số theo
-[Semantic Versioning](https://semver.org/lang/vi/).
+All significant changes to `com.riseon.firebase` follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [6.1.0] - 2026-12-12
+
+- Added `FirebaseInit.WaitUntilReadyAsync(token)` for adapter startup through the existing per-attempt completion contract. UniTask supplies .NET Task conversion and caller cancellation; no separate readiness state or polling loop.
+- The plist helper uses a static local function with an explicit dictionary, preserving type/structure checks.
+- Build, Firebase settings, and the FCM facade share identity validation. Newtonsoft.Json rejects duplicate keys; plist checks key/value pairs and string types. Configuration snapshots resist external input-list mutation.
+- Google Cloud project IDs have 6-30 characters, start with a lowercase letter, and cannot end with a hyphen; the sender uses the shared verified identity.
+- Editor integrations use `GetAccessAsync` instead of `GetBearerAsync`, receiving bearer and quota project; add `x-goog-user-project` when the latter is non-null. Cloud uses this contract in the same 6.1.0 release wave.
+- Google Cloud CLI (ADC) sends push through a Google account and terminal login; bearer cache uses tokeninfo and requests carry the quota project. Firebase CLI and Service Account remain available.
+- FCM tools verify all existing mobile configurations, accept Android-only/iOS-only games, and reject malformed or cross-project configurations.
+- Added Editor APIs for project verification and FCM send access for Notifications Cloud (introduced in the unreleased 10 December draft).
+- Use served Utils 6.1.3 and Bootstrapper 4.0.2.
+
 ## [6.0.0] - 2026-12-08
 
+### Changed
 
-### Thay đổi
-
-- Dev cấu hình lịch boot theo profile của Bootstrapper 4.0.0; pack khai mặc định qua `CreateDefaults()` và giữ cấu hình nghiệp vụ riêng.
-- Consumer nhận lỗi rõ khi chờ trước kích hoạt hoặc khi profile tắt step; dependency RiseOn khớp các version đã kiểm trong sandbox local.
+- Configure Boot through Bootstrapper 4.0.0 profiles; the pack declares `CreateDefaults()` and keeps business settings separate.
+- Waiting before activation or on a disabled step fails explicitly. RiseOn dependencies match the versions verified in the local sandbox.
 
 ## [5.0.1] - 2026-12-07
 
-### Thay đổi
+### Changed
 
-- Developer cài Bootstrapper 3.0.1 và Utils 5.1.3 theo bảng README. Developer mở trang Firebase ở cửa sổ hẹp thấy nhãn Google account rút bằng dấu ba chấm kèm tooltip như nhãn Debug in Dev Builds và tên file cấu hình.
-- Developer có Boot Failed kèm Retry thấy lỗi khởi động đúng một lần; người gọi `WaitUntilCompleteAsync` vẫn nhận exception.
+- Install Bootstrapper 3.0.1 and Utils 5.1.3 as listed in README. Narrow Firebase settings ellipsize Google account with a tooltip, matching Debug in Dev Builds and configuration filenames.
+- Boot Failed with Retry logs startup failure once; `WaitUntilCompleteAsync` still propagates the exception.
 
 ## [5.0.0] - 2026-12-06
 
-- Dev cấu hình Error title / Error message trong Bootstrapper cho lỗi Firebase; báo cáo vẫn giữ lỗi SDK. Dev chỉnh Editor simulation trong mục Startup.
-- Dev tích hợp dùng `FirebaseInit.Boot` qua Bootstrapper; step mặc định bật, chặn gameplay và báo outcome theo contract BootResult.
-- Dev bỏ lời gọi PopResultAsync và các callback Retry/Continue của result; dev xử lý recovery qua Bootstrapper và lấy task WhenReady mới sau Retry.
-- Dev cài Bootstrapper tối thiểu 3.0.0 và Utils tối thiểu 5.1.1; dev gọi API trước Boot nhận lỗi rõ thay vì chờ ngầm.
-- Dev tạo settings tại `Assets/RiseOn/Firebase/Resources/`; dev chuyển asset cũ từ `Assets/RiseOn/Resources/` bằng Project window, giữ `.meta`, trước khi build mobile.
-- Dev chọn Editor simulation Success/Failure/Native; dev chỉ gọi Firebase native khi IsReady và không IsSimulated. Người chơi gặp startup lỗi chỉ Retry qua Bootstrapper.
-- Dev quan sát WaitUntilFirstAttemptFinishedAsync sau Boot mà không coi milestone là ready; desktop/WebGL nhận NotApplicable và không gọi native.
-- Dev bấm Create settings để tạo asset; dev sửa field lưu ngay với Undo, rời trang không có edits chờ Apply.
-
+- Configure Firebase error title/message in Bootstrapper while reports retain SDK failures. Editor simulation appears under Startup.
+- Integrate through `FirebaseInit.Boot`, enabled and blocking by default with BootResult outcomes.
+- Remove PopResultAsync and result Retry/Continue callbacks; use Bootstrapper recovery and obtain a fresh WhenReady task after Retry.
+- Minimum Bootstrapper 3.0.0 and Utils 5.1.1; pre-Boot API calls fail explicitly.
+- Settings live in `Assets/RiseOn/Firebase/Resources/`. Move older assets from `Assets/RiseOn/Resources/` in the Project window, preserving .meta, before mobile builds.
+- Editor simulation supports Success/Failure/Native; call native only when IsReady and not IsSimulated. Startup failure offers Retry only.
+- Observe WaitUntilFirstAttemptFinishedAsync after Boot without treating it as readiness. Desktop/WebGL return NotApplicable without native calls.
+- Create settings is explicit; field edits save immediately with Undo and no pending Apply buffer.
 
 ## [4.1.0] - 2026-12-05
 
-### Thêm API
+### Added APIs
 
-- Adapter dùng `FirebaseInit.WaitUntilFirstAttemptFinishedAsync()` để chờ lần thử đầu kết thúc bằng thành công, lỗi rõ ràng hoặc unsupported; nhiều observer cùng chờ được, không lấy kết quả của game và retry không reset milestone. Mỗi launch tạo milestone mới, kể cả khi tắt domain reload.
-- Dev nâng adapter có gate trước Consent sang milestone mới; dev giữ `WaitUntilCompleteAsync()` cùng `IsSupported` cho mọi lệnh SDK Firebase. Lỗi vẫn trả `FirebaseInitFailed` cho owner và chờ `RetryAsync()` thành công để giải readiness; SDK chưa phản hồi thì cả hai task tiếp tục chờ.
+- `FirebaseInit.WaitUntilFirstAttemptFinishedAsync()` lets multiple adapters observe the first success, explicit failure, or unsupported result without consuming the game result. Retry does not reset it; each launch creates a milestone even without domain reload.
+- Move pre-Consent adapter gates to that milestone. Keep `WaitUntilCompleteAsync()` and `IsSupported` for SDK calls. Failures still return FirebaseInitFailed to the owner, and readiness waits for successful RetryAsync. Both tasks wait while the SDK has not answered.
 
-### Sửa lỗi
+### Fixed
 
-- Dev build desktop/WebGL vẫn cài Firebase mà không cần cấu hình mobile hoặc App Check; runtime báo một lỗi khởi tạo, trả `FirebaseInitUnsupported` và không gọi SDK. Build Android/iOS tiếp tục chặn cấu hình sai.
-- Dev nâng dependency tối thiểu Utils lên 4.2.0 để dùng cùng bản công cụ Editor local hiện tại.
+- Desktop/WebGL need no mobile/App Check configuration; runtime logs one startup error, returns FirebaseInitUnsupported, and makes no SDK calls. Android/iOS still reject invalid configuration.
+- Minimum Utils 4.2.0 matches current local Editor tooling.
 
 ## [4.0.1] - 2026-12-05
 
-### Phụ thuộc và tài liệu
+### Dependencies and documentation
 
-- Dev cài Utils 4.1.0 từ registry cùng các pack trong đợt phát hành.
-- Dev chuyển Remote Config sang package mới `com.riseon.remoteconfig` 1.0.0; README trỏ hướng dẫn hiện tại.
+- Use registry Utils 4.1.0 with the release wave.
+- Remote Config moves to `com.riseon.remoteconfig` 1.0.0; README points to current instructions.
 
 ## [4.0.0] - 2026-12-05
 
-### Thay đổi phá API — 4.0.0
+### Breaking API changes
 
-- Dev dùng Remote Config cài pack riêng `com.riseon.remoteconfig` 5.0.0 và namespace `RiseOn.RemoteConfig`; Core cấp quyền truy cập công cụ console cho assembly Editor mới. Assembly `RiseOn.Firebase.RemoteConfig.Editor` không còn được cấp quyền.
-- Dev đọc README của repo RemoteConfig để nâng dependency, namespace và chuỗi kiểu trong asset. Trang Firebase giữ cấu hình khởi tạo app, App Check và truy cập console dùng chung.
+- Remote Config uses separate `com.riseon.remoteconfig` 5.0.0 and `RiseOn.RemoteConfig`. Core grants console-access integration to the new Editor assembly; `RiseOn.Firebase.RemoteConfig.Editor` is no longer granted access.
+- Follow RemoteConfig README for dependency, namespace, and serialized type-name migration. Firebase retains app startup, App Check, and shared console access.
 
 ## [3.0.3] - 2026-12-04
 
-### Bảo trì
+### Maintenance
 
-- Người bảo trì đọc helper giải mã RSA ngay trong `ReadRsaPem`; cách đọc DER và chuẩn hóa các thành phần khóa giữ nguyên.
-- Dev nâng dependency tối thiểu `com.riseon.utils` lên 4.0.1 để dùng cùng API công cụ Editor hiện tại; code gọi Firebase không cần đổi.
+- RSA decoding helpers live inside `ReadRsaPem`; DER parsing and key-component normalization are unchanged.
+- Minimum Utils 4.0.1 matches current Editor APIs without changes to game Firebase calls.
 
 ## [3.0.2] - 2026-12-03
 
-### Sửa lỗi
+### Fixed
 
-- Dev mở Project Settings > RiseOn > Firebase trong cửa sổ hẹp thấy tên file cấu hình thu bằng dấu “…”; rê chuột lên nhãn để đọc đủ tên file. Cột icon, ô giá trị và thao tác bấm/bấm đúp giữ nguyên.
+- Narrow Project Settings ellipsize configuration filenames with full-name tooltips; icon/value columns and click/double-click remain unchanged.
 
 ## [3.0.1] - 2026-12-03
 
-### Sửa lỗi
+### Fixed
 
-- Dev gặp file cấu hình Firebase trùng hoặc khác project dùng **Select files** để chọn các file liên quan; lỗi không đọc được có **Open file** để mở đúng file. Trang cài đặt giữ các lỗi ở đầu trang và build tiếp tục chặn cấu hình sai.
-- Dev bật App Check khi thiếu SDK nhận `FirebaseInitFailed`; các module tiếp tục chờ Firebase. Hướng dẫn yêu cầu cài SDK hoặc chủ động tắt App Check nếu không dùng, rồi thử lại.
+- Duplicate/cross-project configuration problems offer **Select files**; unreadable files offer **Open file**. Errors remain at page top and invalid builds remain blocked.
+- App Check enabled without its SDK returns FirebaseInitFailed while modules wait. Install the SDK or explicitly disable unused App Check, then Retry.
 
 ## [3.0.0] - 2026-12-03
 
-### Đồng bộ chung
+### Shared alignment
 
-- Người dùng mở tài liệu package anh em qua liên kết GitHub đầy đủ khi đọc README trong tarball cài độc lập.
+- Sibling documentation links use full GitHub URLs in independently installed tarballs.
+- Launcher, checklist, and lint/release workflows share one SHA/digest-checked UPM revision. Run `python tools/riseon.py check` through CONTRIBUTING; tooling stays outside package archives.
+- Package metadata identifies the source; self-install examples match manifests. Maintainers inspect C# worktree/blob/archive bytes before release; versions remain unchanged until release.
 
-- Người bảo trì dùng launcher, checklist và workflow lint/release cùng revision UPM có kiểm SHA/digest. Dev chạy `python tools/riseon.py check` theo CONTRIBUTING; repo nguồn giữ tooling ngoài archive package.
+### Changed
 
-- Người dùng tra repository nguồn từ metadata package và cài đúng version của manifest trong ví dụ README. Người bảo trì kiểm bytes C# trong worktree, Git blob và archive trước khi phát hành; version giữ nguyên tới bước phát hành.
+- Player builds support Android/iOS only; prebuild rejects other targets. Remove Firebase/dependents from desktop/WebGL projects when upgrading this version.
+- Use Utils 3.0.0 for corrected Editor helpers; package versions remain unchanged until release.
 
-### Đổi
+### Fixed
 
-- Dev chỉ build player Android hoặc iOS; prebuild dừng target khác. Khi nâng cấp,
-  dev gỡ Firebase và các package phụ thuộc khỏi project cần build WebGL/desktop.
-- Dev dùng Utils từ 3.0.0 để nhận helper Editor đã sửa; version package giữ nguyên
-  tới bước phát hành.
-
-### Sửa
-
-- App Check bật mà thiếu SDK làm attempt thất bại, không đánh dấu configured và
-  không mở gate `WaitUntilCompleteAsync`; dev cài SDK rồi retry.
-- Dev thấy cảnh báo truy cập console ở đầu trang cùng nút Browse. Các ô phụ thuộc
-  Access và App Check thụt một mức. Editor truy cập field bằng `nameof`, giữ key serialize.
-- Helper một nơi gọi nằm trong static local function của caller.
-- Source `.cs` của package giữ BOM, CRLF và không newline cuối trong Git/archive;
-  `.gitattributes` ngăn Git đổi bytes khi dev add file.
+- Missing App Check SDK fails the attempt without marking configured or opening WaitUntilCompleteAsync; install then Retry.
+- Console-access warnings and Browse appear at page top. Access/App Check children indent one level; Editor uses nameof while preserving serialized keys.
+- Single-use helpers are static local functions.
+- C# source keeps BOM, CRLF, and no final newline in Git/archives; .gitattributes prevents conversion during add.
 
 ## [2.0.0] - 2026-11-28
 
-### Thêm
+### Added
 
-- WebGL và bản build desktop: game build được mà không phải gỡ pack. Lúc build, pack ghi
-  một cảnh báo thay vì dừng build; lúc chạy `FirebaseInit` ghi một lỗi rồi hoàn thành ngay,
-  `PopResultAsync()` trả `FirebaseInitUnsupported`. Xem mục Nền tảng khác của README.
-- `FirebaseInit.IsSupported`: Firebase có chạy trên nền tảng này không.
+- WebGL/desktop build without removing the pack: builds warn rather than stop. FirebaseInit logs one runtime error and finishes; PopResultAsync returns FirebaseInitUnsupported. See Other platforms in README.
+- FirebaseInit.IsSupported reports platform support.
 
-### Đổi
+### Changed
 
-- `WaitUntilCompleteAsync()` trả `UniTask`, không còn trả `FirebaseApp`: API của pack
-  không dùng kiểu của SDK Firebase, nên code game gọi pack compile được cả trên WebGL,
-  nơi không có SDK đó. Trên Android, iOS, cần app thì dùng `FirebaseApp.DefaultInstance`
-  sau khi chờ.
+- WaitUntilCompleteAsync returns UniTask instead of FirebaseApp, keeping vendor types out of pack APIs so callers compile on WebGL without that SDK. On Android/iOS, obtain FirebaseApp.DefaultInstance after waiting.
 
-### Bỏ
+### Removed
 
-- `FirebaseInitException.Status`. Message của lỗi vẫn ghi kết quả kiểm tra Google Play
-  services.
+- FirebaseInitException.Status; the message still records Google Play services check results.
 
 ## [1.0.4] - 2026-11-27
 
-### Đổi
+### Changed
 
-- Trang settings, mục **Config files**: mỗi dòng mang tên file
-  (`google-services.json`, `GoogleService-Info.plist`) và icon nền tảng của Unity trước
-  ô, thay cho chữ Android, iOS.
-- Phụ thuộc `com.riseon.utils` 2.1.0.
+- Config files rows show filename (`google-services.json`, `GoogleService-Info.plist`) and a Unity platform icon instead of Android/iOS labels.
+- Utils dependency 2.1.0.
 
 ## [1.0.3] - 2026-11-26
 
-### Đổi
+### Changed
 
-- Trang settings: mỗi file cấu hình là một ô như ô object của Unity, kèm project Firebase
-  file trỏ tới; bấm thì Project window chỉ tới file, bấm đúp thì mở file. Hộp báo thiếu
-  file có nút **Open Firebase** mở console (trang Project settings của project khi file
-  nền tảng kia đã cho biết project); hộp báo file cho app id khác có nút **Player
-  Settings**.
-- Hộp báo App Check thiếu package lên đầu trang cùng các lỗi khác, thay vì nằm trong mục
-  App Check đang gập.
-- Mục App Check gập mở và sửa được cả khi chưa bật, để điền thiết lập trước khi bật.
-- Dòng Google account: trong cửa sổ hẹp, tên tài khoản cắt bằng "…" trên một dòng (rê
-  chuột để xem đủ) thay vì tràn khỏi dòng.
-- Phụ thuộc RiseOn lên bản phát hành cùng đợt: `com.riseon.utils` 2.0.0.
+- Configuration rows resemble object fields with their Firebase project. Click selects in Project; double-click opens. Missing files offer Open Firebase, targeting known Project settings when the other configuration identifies the project; app-ID mismatch offers Player Settings.
+- Missing App Check package errors move to page top instead of the collapsed section. The section remains editable while disabled for preparation.
+- Narrow Google account rows use one-line ellipsis and full tooltips instead of overflowing.
+- RiseOn release-wave Utils dependency 2.0.0.
 
 ## [1.0.2] - 2026-11-20
 
-### Đổi
+### Changed
 
-- Cần Unity 6000.3, bản đang dùng để phát triển, thay cho 6000.0 chưa từng được thử:
-  `package.json` ghi `unity`, nên Package Manager không cài pack vào project Unity cũ
-  hơn.
-- Phụ thuộc RiseOn lên bản phát hành cùng đợt: `com.riseon.utils` 1.0.18.
+- Unity minimum becomes the tested development version 6000.3 instead of untested 6000.0. Package Manager rejects older projects through package.json unity metadata.
+- RiseOn release-wave Utils dependency 1.0.18.
 
 ## [1.0.1] - 2026-11-20
 
-### Sửa
+### Fixed
 
-- Project chưa có Odin Inspector: mọi assembly của pack dùng Odin được bỏ qua, và chỉ còn một lỗi
-  nói pack cần Odin; trước đó project báo thêm hàng loạt lỗi compile khó hiểu.
+- Without Odin, all Odin-dependent assemblies are excluded and one Requirements error remains, avoiding a compiler cascade.
 
 ## [1.0.0] - 2026-11-20
 
-Bản đầu tiên.
+Initial release.

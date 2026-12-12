@@ -45,7 +45,7 @@ namespace RiseOn.Firebase.Editor {
                     Draw(settings);
                 }
               , deactivateHandler = tree.Dispose
-              , keywords = new[] { "firebase", "google-services", "GoogleService-Info", "App Check", "log", "console", "service account", "firebase-tools" }
+              , keywords = new[] { "firebase", "google-services", "GoogleService-Info", "App Check", "log", "console", "service account", "firebase-tools", "gcloud", "ADC" }
             };
         }
 
@@ -148,14 +148,14 @@ namespace RiseOn.Firebase.Editor {
                 var markW   = PlatformMarks.Width(mark);
                 PlatformMarks.Draw(new Rect(value.x, value.y, markW, value.height), mark);
                 var field   = Rect.MinMaxRect(value.x + markW + Section.LabelGap, value.y, value.xMax, value.yMax);
-                var asset   = file.Exists && file.Paths.Count == 1 && file.Error == null ? AssetDatabase.LoadMainAssetAtPath(file.Path) : null;
-                var content = asset ? new GUIContent($"{asset.name} ({file.ProjectId})", AssetPreview.GetMiniThumbnail(asset), file.Path) : new GUIContent($"None ({fileName})", AssetPreview.GetMiniTypeThumbnail(Path.GetExtension(fileName) == ".json" ? typeof(TextAsset) : typeof(DefaultAsset)));
+                var asset   = file.Exists && file.Paths.Count is 1 && file.Error == null ? AssetDatabase.LoadMainAssetAtPath(file.Path) : null;
+                var content = asset ? new GUIContent($"{asset.name} ({file.ProjectId})", AssetPreview.GetMiniThumbnail(asset), file.Path) : new GUIContent($"None ({fileName})", AssetPreview.GetMiniTypeThumbnail(Path.GetExtension(fileName) is ".json" ? typeof(TextAsset) : typeof(DefaultAsset)));
                 var id      = GUIUtility.GetControlID(FocusType.Passive, field);
                 var e       = Event.current;
                 if (e.type is EventType.Repaint) {
                     EditorStyles.objectField.Draw(field, content, id, false, field.Contains(e.mousePosition));
-                } else if (asset && e.type is EventType.MouseDown && e.button == 0 && field.Contains(e.mousePosition)) {
-                    if (e.clickCount == 2) AssetDatabase.OpenAsset(asset);
+                } else if (asset && e.type is EventType.MouseDown && e.button is 0 && field.Contains(e.mousePosition)) {
+                    if (e.clickCount is 2) AssetDatabase.OpenAsset(asset);
                     else EditorGUIUtility.PingObject(asset);
                     e.Use();
                 }
@@ -169,6 +169,9 @@ namespace RiseOn.Firebase.Editor {
                 switch (FirebaseAccess.Mode) {
                     case FirebaseAccessMode.FirebaseCli:
                         DrawCli();
+                        break;
+                    case FirebaseAccessMode.GoogleCloudCli:
+                        DrawAdc();
                         break;
                     case FirebaseAccessMode.ServiceAccount:
                         DrawServiceAccount(account);
@@ -224,6 +227,26 @@ namespace RiseOn.Firebase.Editor {
                     }
                 }
 
+                static void DrawAdc() {
+                    var adc = FirebaseAccess.Adc;
+                    var identity = FirebaseAccess.Describe(out _);
+                    var value = EditorGUI.PrefixLabel(EditorGUILayout.GetControlRect(), new GUIContent("Google account"), Section.CutLabel);
+                    GUI.Label(value, new GUIContent(identity ?? "gcloud ADC", identity), Section.CutLabel);
+                    using (new EditorGUILayout.HorizontalScope()) {
+                        using (new EditorGUI.DisabledScope(adc.IsChecking || !adc.IsInstalled)) {
+                            if (GUILayout.Button(new GUIContent("Sign in", GoogleCloudAdc.Login))) GoogleCloudAdc.OpenSignIn();
+                        }
+                        using (new EditorGUI.DisabledScope(adc.IsChecking)) {
+                            if (GUILayout.Button("Refresh")) RefreshAdcAsync().Forget();
+                        }
+                    }
+
+                    static async UniTaskVoid RefreshAdcAsync() {
+                        try { await FirebaseAccess.Adc.RefreshAsync(FirebaseMessagingEditor.VerifiedProjectId); }
+                        finally { SettingsService.RepaintAllSettingsWindow(); }
+                    }
+                }
+
                 static void DrawServiceAccount(string account) {
                     using (new EditorGUILayout.HorizontalScope()) {
                         FirebaseAccess.ServiceAccountKeyPath = EditorGUILayout.DelayedTextField("Key file", FirebaseAccess.ServiceAccountKeyPath);
@@ -235,6 +258,11 @@ namespace RiseOn.Firebase.Editor {
 
             static void DrawAccessProblems(string projectId, out string account) {
                 account = null;
+                if (FirebaseAccess.Mode is FirebaseAccessMode.GoogleCloudCli) {
+                    account = FirebaseAccess.Describe(out var adcProblem);
+                    if (adcProblem != null) HelpBoxUtils.Draw(adcProblem, MessageType.Info);
+                    return;
+                }
                 if (FirebaseAccess.Mode is not FirebaseAccessMode.ServiceAccount) return;
 
                 if (string.IsNullOrEmpty(FirebaseAccess.ServiceAccountKeyPath)) {

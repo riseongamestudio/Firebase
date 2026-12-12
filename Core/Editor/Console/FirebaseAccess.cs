@@ -11,6 +11,8 @@ namespace RiseOn.Firebase.Editor {
         FirebaseCli
       , /// <summary>A service account key file, for machines without the CLI or a Google sign-in.</summary>
         ServiceAccount
+      , [InspectorName("Google Cloud CLI")]
+        GoogleCloudCli
     }
 
     /// <summary>
@@ -22,9 +24,19 @@ namespace RiseOn.Firebase.Editor {
         private const string KeyKey  = "RiseOn.Firebase.ServiceAccountKey";
 
         public static FirebaseAccessMode Mode {
-            get => EditorUserSettings.GetConfigValue(ModeKey) == nameof(FirebaseAccessMode.ServiceAccount) ? FirebaseAccessMode.ServiceAccount : FirebaseAccessMode.FirebaseCli;
+            get => ParseMode(EditorUserSettings.GetConfigValue(ModeKey));
             set => EditorUserSettings.SetConfigValue(ModeKey, value.ToString());
         }
+
+        internal static FirebaseAccessMode ParseMode(string value) {
+            return value switch {
+                nameof(FirebaseAccessMode.ServiceAccount) => FirebaseAccessMode.ServiceAccount,
+                nameof(FirebaseAccessMode.GoogleCloudCli) => FirebaseAccessMode.GoogleCloudCli,
+                _ => FirebaseAccessMode.FirebaseCli
+            };
+        }
+
+        internal static GoogleCloudAdc Adc { get; set; } = new();
 
         /// <summary>Absolute path of the key file; keep the file outside the project.</summary>
         public static string ServiceAccountKeyPath {
@@ -34,12 +46,12 @@ namespace RiseOn.Firebase.Editor {
 
         private static (string path, DateTime written, ServiceAccountKey key, Exception error) loaded;
 
-        /// <summary>True while the Firebase CLI's status is being checked; a page showing <see cref="Describe"/> spins beside it then.</summary>
-        public static bool IsChecking => Mode is FirebaseAccessMode.FirebaseCli && FirebaseCli.IsRefreshingStatus;
+        /// <summary>True while the selected CLI access is being checked; a page showing <see cref="Describe"/> spins beside it then.</summary>
+        public static bool IsChecking => Mode is FirebaseAccessMode.GoogleCloudCli ? Adc.IsChecking : Mode is FirebaseAccessMode.FirebaseCli && FirebaseCli.IsRefreshingStatus;
 
         /// <summary>
         /// One line on who the tools act as, for settings pages drawn every frame; null when they cannot act yet.<br/>
-        /// Asks the CLI the first time.
+        /// Checks the selected CLI on first use.
         /// </summary>
         public static string Describe(out string problem) {
             problem = null;
@@ -55,6 +67,12 @@ namespace RiseOn.Firebase.Editor {
                     if (!status.IsInstalled) problem = "The Firebase CLI is not installed: npm install -g firebase-tools";
                     else if (!status.IsSignedIn) problem = "The Firebase CLI is not signed in.";
                     return status.IsSignedIn ? $"{status.Account} (Firebase CLI)" : null;
+                case FirebaseAccessMode.GoogleCloudCli:
+                    var project = FirebaseMessagingEditor.VerifiedProjectId;
+                    if (!Adc.IsChecking && (!Adc.Checked || Adc.Problem == null && Adc.NeedsRefresh(project)))
+                        Adc.RefreshAsync(project).AsUniTask().ContinueWith(SettingsService.RepaintAllSettingsWindow).Forget();
+                    problem = Adc.IsChecking ? "Checking Google Cloud CLI ADC" : Adc.Problem;
+                    return Adc.Account;
                 case FirebaseAccessMode.ServiceAccount:
                     try {
                         return $"{LoadServiceAccountCached().ClientEmail} (service account)";

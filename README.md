@@ -1,13 +1,11 @@
 # RiseOn Firebase
 
-Dev cài package [Core](Core/README.md) (`com.riseon.firebase`) để dùng FirebaseInit.Boot qua Bootstrapper, App Check và trang Project Settings > RiseOn > Firebase.
-Dev xem bảng dependency, cài registry và cấu hình simulation/native trong [README của Core](Core/README.md#yêu-cầu).
-Dev cần tham số có kiểu cài [Remote Config](https://github.com/riseongamestudio/RemoteConfig) riêng (`com.riseon.remoteconfig`).
+Install [Core](Core/README.md) (`com.riseon.firebase`) for FirebaseInit.Boot through Bootstrapper, App Check, and Project Settings > RiseOn > Firebase. See the [Core requirements](Core/README.md#requirements) for dependencies, registry installation, simulation, and native setup. Typed remote parameters use the separate [Remote Config](https://github.com/riseongamestudio/RemoteConfig) package (`com.riseon.remoteconfig`).
 
-## Phát hành
+## Publishing
 
-Người phát hành kiểm CHANGELOG Unreleased và tạo tag dạng `com.riseon.firebase/<version>` sau khi dependency đã served.
+Publishers check CHANGELOG Unreleased and create `com.riseon.firebase/<version>` only after dependencies are served.
 
-## Giấy phép
+## License
 
-Dev phân phối xem [LICENSE.md](LICENSE.md).
+Distributors read [LICENSE.md](LICENSE.md).

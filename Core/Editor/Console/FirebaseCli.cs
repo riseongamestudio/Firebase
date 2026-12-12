@@ -44,12 +44,12 @@ namespace RiseOn.Firebase.Editor {
             // The CLI may print notices before the JSON, which starts a line of its own.
             var begin = jsonStart.Match(output);
             if (!begin.Success || Json.Deserialize(output.Substring(begin.Index)) is not Dictionary<string, object> json) {
-                throw new FirebaseCliException(exitCode == 9009 || error.Contains("not recognized") || error.Contains("not found")
+                throw new FirebaseCliException(exitCode is 9009 || error.Contains("not recognized") || error.Contains("not found")
                     ? "the Firebase CLI is not installed or not on the PATH"
                     : $"firebase {arguments} failed ({FirstLine(error, output)})");
             }
 
-            if (!json.TryGetValue("status", out var status) || (string)status != "success") {
+            if (!json.TryGetValue("status", out var status) || (string)status is not "success") {
                 throw new FirebaseCliException($"firebase {arguments}: {(json.TryGetValue("error", out var message) ? message : FirstLine(error, output))}");
             }
 
@@ -79,7 +79,7 @@ namespace RiseOn.Firebase.Editor {
 
             static async UniTask<FirebaseCliStatus> GetStatusAsync() {
                 var (exitCode, version, _) = await RunAsync("--version");
-                if (exitCode != 0) return new FirebaseCliStatus(null, null);
+                if (exitCode is not 0) return new FirebaseCliStatus(null, null);
 
                 try {
                     var accounts = await RunJsonAsync("login:list") as List<object>;

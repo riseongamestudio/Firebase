@@ -4,6 +4,7 @@
 #endif
 using System;
 using System.Threading;
+using System.Threading.Tasks;
 using RiseOn.Bootstrapper;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
@@ -52,6 +53,11 @@ namespace RiseOn.Firebase {
         public static UniTask WaitUntilFirstAttemptFinishedAsync() {
             if (!started) throw new InvalidOperationException("Run FirebaseInit.Boot first.");
             return firstAttemptFinished.Task;
+        }
+
+        /// <summary>Waits for the current Firebase Boot attempt without canceling other callers.</summary>
+        public static Task WaitUntilReadyAsync(CancellationToken token = default) {
+            return WaitUntilCompleteAsync().AttachExternalCancellation(token).AsTask();
         }
 
         internal static async UniTask<FirebaseInitResult> StartAsync(CancellationToken token) {

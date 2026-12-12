@@ -35,7 +35,7 @@ namespace RiseOn.Firebase.Editor {
             if (string.IsNullOrEmpty(path) || !File.Exists(path)) throw new FileNotFoundException("No service account key file", path);
 
             if (Json.Deserialize(File.ReadAllText(path)) is not Dictionary<string, object> json
-             || !json.TryGetValue("type", out var type) || (string)type != "service_account") {
+             || !json.TryGetValue("type", out var type) || (string)type is not "service_account") {
                 throw new FormatException($"{System.IO.Path.GetFileName(path)} is not a service account key");
             }
 

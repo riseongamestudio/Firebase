@@ -5,7 +5,8 @@
         "RiseOn.Firebase",
         "UniTask",
         "RiseOn.Utils.Editor",
-        "RiseOn.Bootstrapper"
+        "RiseOn.Bootstrapper",
+        "Unity.Newtonsoft.Json"
     ],
     "includePlatforms": [
         "Editor"
