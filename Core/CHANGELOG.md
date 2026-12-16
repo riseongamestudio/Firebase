@@ -4,6 +4,13 @@ All significant changes to `com.riseon.firebase` follow [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [7.0.0] - 2026-12-17
+
+### Changed
+
+- Migration for `com.riseon.firebase@7.0.0`: the package ID remains `com.riseon.firebase`. Use namespace `RiseOn.Firebase` and `FirebaseSdk`. Update assembly references and singular RiseOn settings/resource paths together. No compatibility aliases are provided.
+
+
 ## [6.1.0] - 2026-12-12
 
 - Added `FirebaseInit.WaitUntilReadyAsync(token)` for adapter startup through the existing per-attempt completion contract. UniTask supplies .NET Task conversion and caller cancellation; no separate readiness state or polling loop.

@@ -1,7 +1,7 @@
 ﻿using System;
 using System.IO;
 using Cysharp.Threading.Tasks;
-using RiseOn.Utils.Editor;
+using RiseOn.Core.Editor;
 using Sirenix.OdinInspector;
 using Sirenix.OdinInspector.Editor;
 using Sirenix.Utilities;
@@ -27,7 +27,7 @@ namespace RiseOn.Firebase.Editor {
         private static string appCheckAdding;
 #endif
 
-        [MenuItem("RiseOn/Firebase/Settings", priority = 0)]
+        [MenuItem("RiseOn/Firebase", priority = 1000)]
         internal static void Open() {
             SettingsService.OpenProjectSettings(PagePath);
         }
@@ -37,9 +37,9 @@ namespace RiseOn.Firebase.Editor {
             return new(PagePath, SettingsScope.Project) {
                 guiHandler = _ => {
                     using var page = SettingsPage.Begin();
-                    var settings = SettingsAssetUtils.Find<FirebaseSettings>(FirebaseSettings.ResourceName);
+                    var settings = SettingsAssetUtility.Find<FirebaseSettings>(FirebaseSettings.ResourceName);
                     if (!settings) {
-                        if (HelpBoxUtils.Draw("Create Firebase settings to configure startup.", MessageType.Info, new GUIContent("Create settings"))) LoadOrCreate();
+                        if (HelpBoxUtility.Draw("Create Firebase settings to configure startup.", MessageType.Info, new GUIContent("Create settings"))) LoadOrCreate();
                         return;
                     }
                     Draw(settings);
@@ -51,10 +51,9 @@ namespace RiseOn.Firebase.Editor {
 
         /// <summary>The whole page for one settings asset.</summary>
         internal static void Draw(FirebaseSettings settings) {
-            if (HelpBoxUtils.Draw("Firebase starts through Bootstrapper and blocks gameplay by default. Configure its order, progress and recovery there.", MessageType.Info, new GUIContent("Configure startup"))) SettingsService.OpenProjectSettings("Project/RiseOn/Bootstrapper");
 
             // The same problems stop the build, for that platform where they name one.
-            if (OutsideResources() is { } outside && HelpBoxUtils.Draw(outside, MessageType.Error, new GUIContent("Move it"))) {
+            if (OutsideResources() is { } outside && HelpBoxUtility.Draw(outside, MessageType.Error, new GUIContent("Move it"))) {
                 MoveSettings();
             }
 
@@ -63,17 +62,23 @@ namespace RiseOn.Firebase.Editor {
 #if !FIREBASE_SUPPORT_APPCHECK
             // The same box as the other pages' issues with a fix, an error as it stops the build; the button spins while it installs.
             if (settings.AppCheck) {
-                var button = appCheckAdding == null ? new GUIContent("Install") : SpinnerUtils.Content(appCheckAdding);
-                if (HelpBoxUtils.Draw($"App Check is on and needs {AppCheckPackage}, from the same registry as Firebase.", MessageType.Error, button, appCheckAdding == null)) AddAppCheckAsync().Forget();
+                var button = appCheckAdding == null ? new GUIContent("Install") : SpinnerUtility.Content(appCheckAdding);
+                if (HelpBoxUtility.Draw($"App Check is on and needs {AppCheckPackage}, from the same registry as Firebase.", MessageType.Error, button, appCheckAdding == null)) AddAppCheckAsync().Forget();
             }
 #endif
 
             DrawAccessProblems(FirebaseProjectFiles.ProjectId, out var account);
 #if FIREBASE_SUPPORT_APPCHECK
-            if (settings.AppCheck && string.IsNullOrEmpty(EditorUserSettings.GetConfigValue(FirebaseInit.AppCheckEditorTokenKey))
-                && HelpBoxUtils.Draw("Play mode needs an App Check debug token when Firebase enforces App Check.", MessageType.Warning, new GUIContent("Edit"))) focusEditorToken = true;
+            if (settings.AppCheck && string.IsNullOrEmpty(EditorUserSettings.GetConfigValue(FirebaseSdk.AppCheckEditorTokenKey))
+                && HelpBoxUtility.Draw("Play mode needs an App Check debug token when Firebase enforces App Check.", MessageType.Warning, new GUIContent("Edit"))) focusEditorToken = true;
 #endif
 
+            using (var section = Section.Foldout("RiseOn.Firebase.Boot", "Bootstrap", "Configure startup order, progress and recovery in Bootstrap.", open: false)) {
+                if (section.Open) {
+                    EditorGUILayout.HelpBox("Firebase starts through Bootstrap and blocks gameplay by default. Configure its order, progress and recovery there.", MessageType.Info);
+                    if (GUILayout.Button("Open Bootstrap")) { SettingsService.OpenProjectSettings("Project/RiseOn/Bootstrap"); GUIUtility.ExitGUI(); }
+                }
+            }
             using (new Section("Config files", "google-services.json and GoogleService-Info.plist, from the Firebase console > Project settings.")) {
                 DrawConfigFile(PlatformMarks.Android, FirebaseProjectFiles.Android, FirebaseProjectFiles.AndroidFileName);
                 DrawConfigFile(PlatformMarks.IOS, FirebaseProjectFiles.IOS, FirebaseProjectFiles.IOSFileName);
@@ -93,7 +98,6 @@ namespace RiseOn.Firebase.Editor {
 #endif
                 using var section = Section.Foldout(appCheck, "App Check", appCheck.Info.GetAttribute<TooltipAttribute>()?.tooltip, toggle: appCheck);
                 if (section.Open) {
-                    using var indent = new EditorGUI.IndentLevelScope();
                     root.Children[nameof(FirebaseSettings.appCheckIOSProvider)].Draw();
                     root.Children[nameof(FirebaseSettings.appCheckDebugInDevelopmentBuilds)].Draw();
 #if FIREBASE_SUPPORT_APPCHECK
@@ -108,6 +112,8 @@ namespace RiseOn.Firebase.Editor {
                 DrawAccess(account);
             }
 
+
+
             // A missing file's box opens the console where it downloads: the project's settings, which list its apps, once the other platform's
             // file names the project; else the console's start, to pick it. Other problems select the conflicting files, open an unreadable file,
             // or open Player Settings for the app id.
@@ -117,13 +123,13 @@ namespace RiseOn.Firebase.Editor {
                         case FirebaseProjectFiles.ProblemFix.Console:
                             var projectId = FirebaseProjectFiles.ProjectId;
                             var url       = projectId != null ? $"https://console.firebase.google.com/project/{projectId}/settings/general" : "https://console.firebase.google.com/";
-                            if (HelpBoxUtils.Draw($"{platform}: {message}", MessageType.Error, new GUIContent("Open Firebase", url))) Application.OpenURL(url);
+                            if (HelpBoxUtility.Draw($"{platform}: {message}", MessageType.Error, new GUIContent("Open Firebase", url))) Application.OpenURL(url);
                             break;
                         case FirebaseProjectFiles.ProblemFix.PlayerSettings:
-                            if (HelpBoxUtils.Draw($"{platform}: {message}", MessageType.Error, new GUIContent("Player Settings", "Opens Project Settings > Player, whose Other Settings hold the app id"))) SettingsService.OpenProjectSettings("Project/Player");
+                            if (HelpBoxUtility.Draw($"{platform}: {message}", MessageType.Error, new GUIContent("Player Settings", "Opens Project Settings > Player, whose Other Settings hold the app id"))) SettingsService.OpenProjectSettings("Project/Player");
                             break;
                         case FirebaseProjectFiles.ProblemFix.Select:
-                            if (HelpBoxUtils.Draw($"{platform}: {message}", MessageType.Error, new GUIContent("Select files", string.Join("\n", paths)))) {
+                            if (HelpBoxUtility.Draw($"{platform}: {message}", MessageType.Error, new GUIContent("Select files", string.Join("\n", paths)))) {
                                 var assets = new UnityEngine.Object[paths.Count];
                                 for (var i = 0; i < paths.Count; ++i) assets[i] = AssetDatabase.LoadMainAssetAtPath(paths[i]);
                                 Selection.objects = assets;
@@ -131,7 +137,7 @@ namespace RiseOn.Firebase.Editor {
                             }
                             break;
                         case FirebaseProjectFiles.ProblemFix.Open:
-                            if (HelpBoxUtils.Draw($"{platform}: {message}", MessageType.Error, new GUIContent("Open file", paths[0]))) AssetDatabase.OpenAsset(AssetDatabase.LoadMainAssetAtPath(paths[0]));
+                            if (HelpBoxUtility.Draw($"{platform}: {message}", MessageType.Error, new GUIContent("Open file", paths[0]))) AssetDatabase.OpenAsset(AssetDatabase.LoadMainAssetAtPath(paths[0]));
                             break;
                         default:
                             throw new ArgumentOutOfRangeException();
@@ -164,8 +170,7 @@ namespace RiseOn.Firebase.Editor {
             }
 
             static void DrawAccess(string account) {
-                ChoiceFieldUtils.Enum(new GUIContent("Access"), FirebaseAccess.Mode, picked => FirebaseAccess.Mode = picked);
-                using var indent = new EditorGUI.IndentLevelScope();
+                ChoiceFieldUtility.Enum(new GUIContent("Access"), FirebaseAccess.Mode, picked => FirebaseAccess.Mode = picked);
                 switch (FirebaseAccess.Mode) {
                     case FirebaseAccessMode.FirebaseCli:
                         DrawCli();
@@ -201,10 +206,14 @@ namespace RiseOn.Firebase.Editor {
                     var button  = new Rect(refresh.x - Section.LabelGap - width, line.y, width, line.height);
                     value.xMax  = Mathf.Max(value.x, button.x - Section.LabelGap);
                     // A check under way spins beside what the last one found.
+                    var previousIconSize = EditorGUIUtility.GetIconSize();
                     EditorGUIUtility.SetIconSize(new Vector2(Section.IconSize, Section.IconSize));
-                    // One line, cut short where the button leaves less room; the whole text on hover.
-                    GUI.Label(value, checking ? SpinnerUtils.Content(text) : new GUIContent(text, text), Section.CutLabel);
-                    EditorGUIUtility.SetIconSize(Vector2.zero);
+                    try {
+                        // One line, cut short where the button leaves less room; the whole text on hover.
+                        GUI.Label(value, checking ? SpinnerUtility.Content(text) : new GUIContent(text, text), Section.CutLabel);
+                    } finally {
+                        EditorGUIUtility.SetIconSize(previousIconSize);
+                    }
 
                     // Off while checking or without firebase-tools; the tooltips say so.
                     var signIn = checking                         ? "Sign in is off.\nfirebase-tools is being checked."
@@ -260,13 +269,13 @@ namespace RiseOn.Firebase.Editor {
                 account = null;
                 if (FirebaseAccess.Mode is FirebaseAccessMode.GoogleCloudCli) {
                     account = FirebaseAccess.Describe(out var adcProblem);
-                    if (adcProblem != null) HelpBoxUtils.Draw(adcProblem, MessageType.Info);
+                    if (adcProblem != null) HelpBoxUtility.Draw(adcProblem, MessageType.Info);
                     return;
                 }
                 if (FirebaseAccess.Mode is not FirebaseAccessMode.ServiceAccount) return;
 
                 if (string.IsNullOrEmpty(FirebaseAccess.ServiceAccountKeyPath)) {
-                    if (HelpBoxUtils.Draw("Choose a service account key outside the project (Firebase console > Project settings > Service accounts).", MessageType.Warning, new GUIContent("Browse"))) BrowseKey();
+                    if (HelpBoxUtility.Draw("Choose a service account key outside the project (Firebase console > Project settings > Service accounts).", MessageType.Warning, new GUIContent("Browse"))) BrowseKey();
                     return;
                 }
 
@@ -281,7 +290,7 @@ namespace RiseOn.Firebase.Editor {
                     problem = e.Message;
                 }
 
-                if (problem != null && HelpBoxUtils.Draw(problem, MessageType.Error, new GUIContent("Browse"))) BrowseKey();
+                if (problem != null && HelpBoxUtility.Draw(problem, MessageType.Error, new GUIContent("Browse"))) BrowseKey();
             }
 
 #if ((!FIREBASE_SUPPORT_APPCHECK))
@@ -306,11 +315,11 @@ namespace RiseOn.Firebase.Editor {
 
 #if ((FIREBASE_SUPPORT_APPCHECK))
             static void DrawEditorToken() {
-                var token = EditorUserSettings.GetConfigValue(FirebaseInit.AppCheckEditorTokenKey) ?? "";
+                var token = EditorUserSettings.GetConfigValue(FirebaseSdk.AppCheckEditorTokenKey) ?? "";
                 EditorGUI.BeginChangeCheck();
                 GUI.SetNextControlName(EditorTokenControl);
                 token = EditorGUILayout.DelayedTextField(new GUIContent("Editor Debug Token", "A debug token made in the Firebase console, App Check > Apps > Manage debug tokens. Kept for you only, in UserSettings."), token);
-                if (EditorGUI.EndChangeCheck()) EditorUserSettings.SetConfigValue(FirebaseInit.AppCheckEditorTokenKey, token.Trim());
+                if (EditorGUI.EndChangeCheck()) EditorUserSettings.SetConfigValue(FirebaseSdk.AppCheckEditorTokenKey, token.Trim());
                 if (focusEditorToken && Event.current.type is EventType.Repaint) {
                     EditorGUI.FocusTextInControl(EditorTokenControl);
                     focusEditorToken = false;
@@ -320,7 +329,7 @@ namespace RiseOn.Firebase.Editor {
         }
 
         internal static void MoveSettings() {
-            var asset = SettingsAssetUtils.Find<FirebaseSettings>(FirebaseSettings.ResourceName);
+            var asset = SettingsAssetUtility.Find<FirebaseSettings>(FirebaseSettings.ResourceName);
             if (!asset) return;
             const string Folder = "Assets/RiseOn/Firebase/Resources";
             System.IO.Directory.CreateDirectory(Folder);
@@ -331,7 +340,7 @@ namespace RiseOn.Firebase.Editor {
 
         /// <summary>Finds the project settings, creating defaults when a create action is invoked.</summary>
         internal static FirebaseSettings LoadOrCreate() {
-            var existing = SettingsAssetUtils.Find<FirebaseSettings>(FirebaseSettings.ResourceName);
+            var existing = SettingsAssetUtility.Find<FirebaseSettings>(FirebaseSettings.ResourceName);
             if (existing) return existing;
             const string Folder = "Assets/RiseOn/Firebase/Resources";
             System.IO.Directory.CreateDirectory(Folder);
@@ -344,13 +353,13 @@ namespace RiseOn.Firebase.Editor {
 
         /// <summary>For the build steps: the asset wherever the project keeps it, or the defaults.</summary>
         internal static FirebaseSettings Find() {
-            var settings = SettingsAssetUtils.Find<FirebaseSettings>(FirebaseSettings.ResourceName);
+            var settings = SettingsAssetUtility.Find<FirebaseSettings>(FirebaseSettings.ResourceName);
             return settings ? settings : ScriptableObject.CreateInstance<FirebaseSettings>();
         }
 
         /// <summary>Why the game cannot load the asset, which it reads from Resources: null when it can, or when there is none and both run with the defaults.</summary>
         internal static string OutsideResources() {
-            return SettingsAssetUtils.OutsideResources<FirebaseSettings>(FirebaseSettings.ResourceName) is { } path ? $"{path} is outside a Resources folder, so the game cannot load it and runs with the defaults." : null;
+            return SettingsAssetUtility.OutsideResources<FirebaseSettings>(FirebaseSettings.ResourceName) is { } path ? $"{path} is outside a Resources folder, so the game cannot load it and runs with the defaults." : null;
         }
 
     }

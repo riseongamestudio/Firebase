@@ -4,8 +4,8 @@
     "references": [
         "RiseOn.Firebase",
         "UniTask",
-        "RiseOn.Utils.Editor",
-        "RiseOn.Bootstrapper",
+        "RiseOn.Core.Editor",
+        "RiseOn.Bootstrap",
         "Unity.Newtonsoft.Json"
     ],
     "includePlatforms": [

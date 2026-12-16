@@ -1,10 +1,10 @@
 ﻿using Sirenix.OdinInspector;
 using UnityEngine;
-using RiseOn.Bootstrapper;
+using RiseOn.Bootstrap;
 
 namespace RiseOn.Firebase {
     internal enum EditorStartup { Success, Failure, Native }
-    // Firebase's own LogLevel, which a WebGL player lacks: the asset keeps one layout on every platform. FirebaseInit maps it by name.
+    // Firebase's own LogLevel, which a WebGL player lacks: the asset keeps one layout on every platform. FirebaseSdk maps it by name.
     internal enum FirebaseLogLevel {
         Verbose
       , Debug
@@ -20,7 +20,7 @@ namespace RiseOn.Firebase {
     }
 
     /// <summary>
-    /// The project's Firebase settings, edited in Project Settings > RiseOn > Firebase and kept in a Resources asset; <see cref="FirebaseInit"/> applies them before anything else touches Firebase.
+    /// The project's Firebase settings, edited in Project Settings > RiseOn > Firebase and kept in a Resources asset; <see cref="FirebaseSdk"/> applies them before anything else touches Firebase.
     /// </summary>
     internal sealed class FirebaseSettings : ScriptableObject {
 

@@ -5,7 +5,7 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
-using RiseOn.Bootstrapper;
+using RiseOn.Bootstrap;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
 #if HAS_FIREBASE_SDK
@@ -16,8 +16,8 @@ using Firebase.AppCheck;
 #endif
 
 namespace RiseOn.Firebase {
-    /// <summary>Consumer state for the pack startup owned by its Bootstrapper step.</summary>
-    public static class FirebaseInit {
+    /// <summary>Consumer state for the pack startup owned by its Bootstrap step.</summary>
+    public static class FirebaseSdk {
         private static UniTaskCompletionSource completion           = new();
         private static UniTaskCompletionSource firstAttemptFinished = new();
         internal static readonly FirebaseInitBootStep boot = new();
@@ -35,7 +35,7 @@ namespace RiseOn.Firebase {
 
         /// <summary>Waits for the current Boot attempt; throws before Boot and when that attempt fails.</summary>
         public static UniTask WaitUntilCompleteAsync() {
-            if (!started) throw new InvalidOperationException("Run FirebaseInit.Boot first.");
+            if (!started) throw new InvalidOperationException("Run FirebaseSdk.Boot first.");
             return ReadCompletionAsync(current, completion);
 
             static async UniTask ReadCompletionAsync(Attempt attempt, UniTaskCompletionSource completed) {
@@ -51,7 +51,7 @@ namespace RiseOn.Firebase {
         /// An SDK call that never returns keeps this task pending; use <see cref="WaitUntilCompleteAsync"/> before calling Firebase.
         /// </summary>
         public static UniTask WaitUntilFirstAttemptFinishedAsync() {
-            if (!started) throw new InvalidOperationException("Run FirebaseInit.Boot first.");
+            if (!started) throw new InvalidOperationException("Run FirebaseSdk.Boot first.");
             return firstAttemptFinished.Task;
         }
 
@@ -92,7 +92,7 @@ namespace RiseOn.Firebase {
 
         private static void Run() {
             if (!IsSupported) {
-                Debug.LogError($"{nameof(FirebaseInit)}: Firebase does not run on {Application.platform}, only on Android and iOS; the packages that use it stand still");
+                Debug.LogError($"{nameof(FirebaseSdk)}: Firebase does not run on {Application.platform}, only on Android and iOS; the packages that use it stand still");
                 completion.TrySetResult();
                 firstAttemptFinished.TrySetResult();
                 current.Result.TrySetResult(new FirebaseInitUnsupported());
@@ -164,13 +164,13 @@ namespace RiseOn.Firebase {
                         return Fail(new FirebaseInitException("the default app could not be created", e));
                     }
 
-                    Debug.Log($"{nameof(FirebaseInit)}: ready ({app.Options.ProjectId})");
+                    Debug.Log($"{nameof(FirebaseSdk)}: ready ({app.Options.ProjectId})");
                     IsReady = true;
                     completion.TrySetResult();
                     return new FirebaseInitSucceeded();
 
                     static FirebaseInitResult Fail(FirebaseInitException error) {
-                        Debug.LogError($"{nameof(FirebaseInit)}: {error.Message}{(error.InnerException != null ? $" ({error.InnerException.Message})" : "")}; waiting for a retry");
+                        Debug.LogError($"{nameof(FirebaseSdk)}: {error.Message}{(error.InnerException != null ? $" ({error.InnerException.Message})" : "")}; waiting for a retry");
                         return new FirebaseInitFailed(error);
 
                     }
@@ -217,7 +217,7 @@ namespace RiseOn.Firebase {
 #if UNITY_EDITOR
                         var token = UnityEditor.EditorUserSettings.GetConfigValue(AppCheckEditorTokenKey);
                         if (string.IsNullOrEmpty(token)) {
-                            Debug.LogWarning($"{nameof(FirebaseInit)}: App Check in the Editor needs a debug token; add one in Project Settings > RiseOn > Firebase");
+                            Debug.LogWarning($"{nameof(FirebaseSdk)}: App Check in the Editor needs a debug token; add one in Project Settings > RiseOn > Firebase");
                         } else {
                             DebugAppCheckProviderFactory.Instance.SetDebugToken(token);
                         }

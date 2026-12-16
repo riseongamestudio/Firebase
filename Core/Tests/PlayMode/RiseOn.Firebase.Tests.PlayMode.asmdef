@@ -3,7 +3,7 @@
     "rootNamespace": "RiseOn.Firebase.Tests.PlayMode",
     "references": [
         "RiseOn.Firebase",
-        "RiseOn.Bootstrapper",
+        "RiseOn.Bootstrap",
         "UniTask"
     ],
     "includePlatforms": [],

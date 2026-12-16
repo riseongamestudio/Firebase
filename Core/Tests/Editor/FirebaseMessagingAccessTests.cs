@@ -9,6 +9,16 @@ using UnityEditor;
 
 namespace RiseOn.Firebase.Tests {
     public sealed class FirebaseMessagingAccessTests {
+        private static async Task<T> ThrowsExactlyAsync<T>(Func<Task> action) where T : Exception {
+            try { await action(); }
+            catch (Exception error) {
+                Assert.That(error, Is.TypeOf<T>());
+                return (T)error;
+            }
+            Assert.Fail("Expected " + typeof(T).FullName);
+            return null;
+        }
+
         private const BindingFlags Flags = BindingFlags.Static | BindingFlags.NonPublic;
         private FieldInfo android, ios;
         private object previousAndroid, previousIos;
@@ -60,28 +70,28 @@ namespace RiseOn.Firebase.Tests {
         }
 
         [Test]
-        public void FacadeRejectsWrongProjectBeforeRunningGcloud() {
-            Assert.ThrowsAsync<InvalidOperationException>(async () => await FirebaseMessagingEditor.GetAccessAsync("other-project", "gcloud ADC"));
+        public async Task FacadeRejectsWrongProjectBeforeRunningGcloud() {
+            await ThrowsExactlyAsync<InvalidOperationException>(async () => await FirebaseMessagingEditor.GetAccessAsync("other-project", "gcloud ADC"));
             Assert.That(commands, Is.Zero);
         }
 
         [TestCase("abcde")]
         [TestCase("abcde-")]
         [TestCase("a123456789012345678901234567890")]
-        public void BuildAndMessagingRejectTheSameMalformedProjectWithoutAuthorization(string project) {
+        public async Task BuildAndMessagingRejectTheSameMalformedProjectWithoutAuthorization(string project) {
             android.SetValue(null, new FirebaseConfigFile(new[] { "Assets/synthetic-android" }, project,
                 new[] { FirebaseMessagingEditor.AndroidAppId }, null));
             Assert.That(FirebaseProjectFiles.Problems(BuildTarget.Android), Is.Not.Empty);
             Assert.That(FirebaseMessagingEditor.Problems(BuildTarget.Android), Is.Not.Empty);
             Assert.That(FirebaseMessagingEditor.VerifiedProjectId, Is.Null);
-            Assert.ThrowsAsync<InvalidOperationException>(async () => await FirebaseMessagingEditor.GetAccessAsync(project, "gcloud ADC"));
+            await ThrowsExactlyAsync<InvalidOperationException>(async () => await FirebaseMessagingEditor.GetAccessAsync(project, "gcloud ADC"));
             Assert.That(commands, Is.Zero);
         }
 
         [Test]
         public async Task FacadeRejectsChangedAccount() {
             await FirebaseAccess.Adc.RefreshAsync("target-project");
-            var error = Assert.ThrowsAsync<InvalidOperationException>(async () => await FirebaseMessagingEditor.GetAccessAsync("target-project", "different@example.invalid"));
+            var error = await ThrowsExactlyAsync<InvalidOperationException>(async () => await FirebaseMessagingEditor.GetAccessAsync("target-project", "different@example.invalid"));
             Assert.That(error.Message, Does.Contain("changed"));
         }
 
@@ -91,16 +101,23 @@ namespace RiseOn.Firebase.Tests {
             FirebaseAccess.Adc = new GoogleCloudAdc(command => command is "--version" ? release.Task : Task.FromResult((0, "fake-access-token", "")),
                 _ => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("{\"expires_in\":3600}") }));
             var pending = FirebaseMessagingEditor.GetAccessAsync("target-project", "gcloud ADC");
-            FirebaseAccess.Mode = FirebaseAccessMode.FirebaseCli;
-            release.SetResult((0, "SDK", ""));
-            try { await pending; Assert.Fail("Changed access must require a new preview."); }
-            catch (InvalidOperationException error) { Assert.That(error.Message, Does.Contain("changed")); }
+            var failure = ThrowsExactlyAsync<InvalidOperationException>(async () => await pending);
+            try {
+                Assert.That(pending.IsCompleted, Is.False);
+                Assert.That(failure.IsCompleted, Is.False);
+                FirebaseAccess.Mode = FirebaseAccessMode.FirebaseCli;
+            } finally {
+                release.TrySetResult((0, "SDK", ""));
+                await failure;
+            }
+            var error = await failure;
+            Assert.That(error.Message, Does.Contain("changed"));
         }
 
         [Test]
-        public void FirebaseCliFacadeGuidesToGoogleCloudOrServiceAccount() {
+        public async Task FirebaseCliFacadeGuidesToGoogleCloudOrServiceAccount() {
             FirebaseAccess.Mode = FirebaseAccessMode.FirebaseCli;
-            var error = Assert.ThrowsAsync<InvalidOperationException>(async () => await FirebaseMessagingEditor.GetAccessAsync("target-project", "CLI account"));
+            var error = await ThrowsExactlyAsync<InvalidOperationException>(async () => await FirebaseMessagingEditor.GetAccessAsync("target-project", "CLI account"));
             Assert.That(error.Message, Does.Contain("Google Cloud CLI").And.Contain("Service Account"));
             Assert.That(commands, Is.Zero);
         }

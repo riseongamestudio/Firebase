@@ -1,6 +1,6 @@
 # RiseOn Firebase
 
-Install [Core](Core/README.md) (`com.riseon.firebase`) for FirebaseInit.Boot through Bootstrapper, App Check, and Project Settings > RiseOn > Firebase. See the [Core requirements](Core/README.md#requirements) for dependencies, registry installation, simulation, and native setup. Typed remote parameters use the separate [Remote Config](https://github.com/riseongamestudio/RemoteConfig) package (`com.riseon.remoteconfig`).
+Install [Core](Core/README.md) (`com.riseon.firebase`) for `FirebaseSdk.Boot` through Bootstrap, App Check, and Project Settings > RiseOn > Firebase. See the [Core requirements](Core/README.md#requirements) for dependencies, registry installation, simulation, and native setup. Typed remote parameters use the separate [Remote Config](https://github.com/riseongamestudio/RemoteConfig) package (`com.riseon.remoteconfig`).
 
 ## Publishing
 

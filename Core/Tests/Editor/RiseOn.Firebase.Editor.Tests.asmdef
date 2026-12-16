@@ -1,6 +1,7 @@
 {
   "name": "RiseOn.Firebase.Editor.Tests",
   "references": [
+    "RiseOn.Core.Editor",
     "RiseOn.Firebase.Editor"
   ],
   "includePlatforms": [

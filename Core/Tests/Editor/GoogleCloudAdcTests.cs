@@ -11,6 +11,16 @@ using UnityEngine;
 
 namespace RiseOn.Firebase.Tests {
     public sealed class GoogleCloudAdcTests {
+        private static async Task<T> ThrowsExactlyAsync<T>(Func<Task> action) where T : Exception {
+            try { await action(); }
+            catch (Exception error) {
+                Assert.That(error, Is.TypeOf<T>());
+                return (T)error;
+            }
+            Assert.Fail("Expected " + typeof(T).FullName);
+            return null;
+        }
+
         private DateTimeOffset now;
         private List<string> commands;
         private int requests;
@@ -109,9 +119,9 @@ namespace RiseOn.Firebase.Tests {
 
         [TestCase(9009, "not installed")]
         [TestCase(127, "not installed")]
-        public void MissingCliHasAnInstallationProblem(int exit, string message) {
+        public async Task MissingCliHasAnInstallationProblem(int exit, string message) {
             adc = new GoogleCloudAdc(_ => Task.FromResult((exit, "", "private-detail")), Send);
-            var error = Assert.ThrowsAsync<InvalidOperationException>(async () => await adc.GetTokenAsync("target-project"));
+            var error = await ThrowsExactlyAsync<InvalidOperationException>(async () => await adc.GetTokenAsync("target-project"));
             Assert.That(error.Message, Does.Contain(message).And.Not.Contain("private-detail"));
             Assert.That(adc.IsInstalled, Is.False);
             Assert.That(adc.Problem, Is.EqualTo(error.Message));
@@ -119,9 +129,9 @@ namespace RiseOn.Firebase.Tests {
         }
 
         [Test]
-        public void MissingAdcHasALoginProblemWithoutPrintingProcessOutput() {
+        public async Task MissingAdcHasALoginProblemWithoutPrintingProcessOutput() {
             adc = new GoogleCloudAdc(command => Task.FromResult(command is "--version" ? (0, "SDK", "") : (1, "private-token", "private-detail")), Send);
-            var error = Assert.ThrowsAsync<InvalidOperationException>(async () => await adc.GetTokenAsync("target-project"));
+            var error = await ThrowsExactlyAsync<InvalidOperationException>(async () => await adc.GetTokenAsync("target-project"));
             Assert.That(error.Message, Does.Contain("application-default login").And.Not.Contain("private"));
             Assert.That(adc.IsInstalled, Is.True);
             Assert.That(requests, Is.Zero);
@@ -130,10 +140,10 @@ namespace RiseOn.Firebase.Tests {
         [TestCase(HttpStatusCode.Unauthorized, "token")]
         [TestCase(HttpStatusCode.Forbidden, "serviceusage.services.use")]
         [TestCase(HttpStatusCode.BadRequest, "token")]
-        public void TokeninfoErrorsHaveActionableProblems(HttpStatusCode code, string message) {
+        public async Task TokeninfoErrorsHaveActionableProblems(HttpStatusCode code, string message) {
             status = code;
             body = "private-detail";
-            var error = Assert.ThrowsAsync<InvalidOperationException>(async () => await adc.GetTokenAsync("target-project"));
+            var error = await ThrowsExactlyAsync<InvalidOperationException>(async () => await adc.GetTokenAsync("target-project"));
             Assert.That(error.Message, Does.Contain(message).And.Not.Contain(body));
             Assert.That(adc.Account, Is.Null);
             Assert.That(adc.IsChecking, Is.False);
@@ -144,33 +154,74 @@ namespace RiseOn.Firebase.Tests {
         [TestCase("{\"expires_in\":0}")]
         [TestCase("{\"expires_in\":60}")]
         [TestCase("{\"expires_in\":\"NaN\"}")]
-        public void InvalidOrExpiringTokensAreNotCached(string json) {
+        public async Task InvalidOrExpiringTokensAreNotCached(string json) {
             body = json;
-            Assert.ThrowsAsync<InvalidOperationException>(async () => await adc.GetTokenAsync("target-project"));
+            await ThrowsExactlyAsync<InvalidOperationException>(async () => await adc.GetTokenAsync("target-project"));
             Assert.That(adc.NeedsRefresh("target-project"), Is.True);
             Assert.That(adc.Account, Is.Null);
         }
 
         [Test]
-        public void ProcessAndNetworkExceptionsDoNotExposeSecrets() {
+        public async Task ProcessAndNetworkExceptionsDoNotExposeSecrets() {
             adc = new GoogleCloudAdc(_ => throw new InvalidOperationException("private-token"), Send);
-            var error = Assert.ThrowsAsync<InvalidOperationException>(async () => await adc.GetTokenAsync("target-project"));
+            var error = await ThrowsExactlyAsync<InvalidOperationException>(async () => await adc.GetTokenAsync("target-project"));
             Assert.That(error.Message, Does.Not.Contain("private-token"));
         }
 
         [TestCase("")]
         [TestCase("unexpected output with spaces")]
-        public void MalformedProcessTokenIsRejectedBeforeNetwork(string output) {
+        public async Task MalformedProcessTokenIsRejectedBeforeNetwork(string output) {
             adc = new GoogleCloudAdc(command => Task.FromResult((0, command is "--version" ? "SDK" : output, "")), Send);
-            Assert.ThrowsAsync<InvalidOperationException>(async () => await adc.GetTokenAsync("target-project"));
+            await ThrowsExactlyAsync<InvalidOperationException>(async () => await adc.GetTokenAsync("target-project"));
             Assert.That(requests, Is.Zero);
         }
 
         [Test]
-        public void TokeninfoNetworkErrorsAreSanitized() {
+        public async Task TokeninfoNetworkErrorsAreSanitized() {
             adc = new GoogleCloudAdc(Run, _ => throw new HttpRequestException("private-token"));
-            var error = Assert.ThrowsAsync<InvalidOperationException>(async () => await adc.GetTokenAsync("target-project"));
+            var error = await ThrowsExactlyAsync<InvalidOperationException>(async () => await adc.GetTokenAsync("target-project"));
             Assert.That(error.Message, Does.Contain("network").And.Not.Contain("private-token"));
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public async Task DelayedCommandAndTransportFailuresAreAwaitedAndSanitized(bool transport) {
+            var release = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            adc = new GoogleCloudAdc(async command => {
+                var result = await Run(command);
+                if (!transport) {
+                    await release.Task;
+                    throw new InvalidOperationException("private-token");
+                }
+                return result;
+            }, async request => {
+                using var response = await Send(request);
+                await release.Task;
+                throw new HttpRequestException("private-token");
+            }, () => now);
+            var pending = adc.GetTokenAsync("target-project");
+            var failure = ThrowsExactlyAsync<InvalidOperationException>(async () => await pending);
+            try {
+                Assert.That(commands.Count, Is.EqualTo(transport ? 2 : 1));
+                Assert.That(requests, Is.EqualTo(transport ? 1 : 0));
+                Assert.That(adc.IsChecking, Is.True);
+                Assert.That(pending.IsCompleted, Is.False);
+                Assert.That(failure.IsCompleted, Is.False);
+                await Task.Yield();
+                Assert.That(pending.IsCompleted, Is.False);
+                Assert.That(failure.IsCompleted, Is.False);
+            } finally {
+                release.TrySetResult(true);
+                await failure;
+            }
+            var error = await failure;
+            Assert.That(error.Message, Does.Contain("network").And.Not.Contain("private-token"));
+            Assert.That(adc.Problem, Is.EqualTo(error.Message));
+            Assert.That(adc.Account, Is.Null);
+            Assert.That(adc.IsChecking, Is.False);
+            Assert.That(adc.NeedsRefresh("target-project"), Is.True);
+            Assert.That(commands.Count, Is.EqualTo(transport ? 2 : 1));
+            Assert.That(requests, Is.EqualTo(transport ? 1 : 0));
         }
 
         [Test]
