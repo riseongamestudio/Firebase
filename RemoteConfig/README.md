@@ -1,6 +1,6 @@
 # RiseOn Firebase Remote Config
 
-Typed Firebase Remote Config values with Bootstrap startup and generated keys. The package uses the `RiseOn.Firebase.RemoteConfig` namespace.
+Typed Firebase Remote Config values with Bootstrap startup and generated keys.
 
 ## Contents
 
@@ -9,20 +9,24 @@ Typed Firebase Remote Config values with Bootstrap startup and generated keys. T
 - [Overview](#overview)
 - [Quick start](#quick-start)
 - [Components](#components)
-- [Change log](CHANGELOG.md)
-- [License](LICENSE.md)
+- [Change log](#change-log)
+- [License](#license)
 
 ## Requirements
 
-Unity 6000.7.0f1, Firebase 8.0.0, Core 8.0.0, Bootstrap 6.0.2, and UniTask 2.5.11.
+Unity 6000.7.0f1, Firebase 8.0.0, Core 8.0.0, Bootstrap 6.0.2, UniTask 2.5.11, and Odin Inspector installed from the Asset Store.
 
 ## Installation
 
-Add the RiseOn registry and install `com.riseon.firebase.remoteconfig` version `4.0.4`.
+Add the RiseOn registry and install the package. The Git and local installation forms use the package folder as shown below.
 
+<!-- riseon:self-install -->
 ```json
 {"scopedRegistries":[{"name":"RiseOn","url":"https://upm.riseongamestudio.com","scopes":["com.riseon","com.google.firebase"]}],"dependencies":{"com.riseon.firebase.remoteconfig":"4.0.4"}}
 ```
+<!-- /riseon:self-install -->
+
+Git installation uses `https://github.com/riseongamestudio/Firebase.git?path=/RemoteConfig`; local installation uses `"com.riseon.firebase.remoteconfig": "file:D:/path/to/Firebase/RemoteConfig"`.
 
 ## Overview
 
@@ -41,8 +45,8 @@ var result = await FirebaseRemoteConfigSdk.Boot.WhenReady();
 
 ## Change log
 
-See [CHANGELOG.md](CHANGELOG.md).
+Version 4.0.4 restores the Firebase package identity for Core 8 and Bootstrap 6.0.2.
 
 ## License
 
-See [LICENSE.md](LICENSE.md).
+MIT; see [LICENSE.md](LICENSE.md).
