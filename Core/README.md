@@ -22,7 +22,7 @@ Configure the pack at **Project Settings > RiseOn > Firebase**, and startup at *
 | Unity | 6000.3 | Unity Hub | Editor and builds |
 | Odin Inspector | Compatible with Unity 6000.3 | Licensed Asset Store SDK | Settings; only Requirements reports missing Odin |
 | `com.google.firebase.app` | 13.17.0 | RiseOn registry through package.json | Native Firebase app |
-| `com.riseon.core` | 8.0.4 | RiseOn registry through package.json | Editor controls and refactoring |
+| `com.riseon.core` | 8.0.5 | RiseOn registry through package.json | Editor controls and refactoring |
 | `com.cysharp.unitask` | 2.5.11 | OpenUPM through package.json | Runtime async APIs |
 | `com.riseon.bootstrap` | 6.0.2 | RiseOn registry through package.json | Boot and recovery |
 | `com.unity.nuget.newtonsoft-json` | 3.2.1 | Unity Package Manager | Structured JSON configuration, duplicate-key/type validation |
@@ -38,7 +38,7 @@ Install Odin first, then add missing registries to `Packages/manifest.json`. Use
     {"name":"RiseOn","url":"https://upm.riseongamestudio.com","scopes":["com.riseon","com.google.firebase"]},
     {"name":"OpenUPM","url":"https://package.openupm.com","scopes":["com.cysharp","com.google","com.annulusgames"]}
   ],
-  "dependencies": {"com.riseon.firebase":"8.0.4"}
+  "dependencies": {"com.riseon.firebase":"8.0.5"}
 }
 ```
 <!-- /riseon:self-install -->

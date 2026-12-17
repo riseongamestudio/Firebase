@@ -11,7 +11,7 @@ namespace RiseOn.Firebase.Editor {
     /// <summary>
     /// A service account key file, the JSON the Firebase console makes in Project settings > Service accounts, and the OAuth access tokens it signs for (RFC 7523 JWT bearer grant, as Google's client libraries do).
     /// </summary>
-    internal sealed class ServiceAccountKey {
+    public sealed class ServiceAccountKey {
         private static readonly HttpClient                                    http   = new();
         private static readonly Dictionary<string, (string token, DateTime expiry)> tokens = new();
 

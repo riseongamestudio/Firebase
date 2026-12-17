@@ -13,7 +13,7 @@ using UnityEditor.Build;
 
 namespace RiseOn.Firebase.Editor {
     /// <summary>One platform's Firebase config file, as the Firebase Unity SDK finds it: anywhere under Assets.</summary>
-    internal sealed class FirebaseConfigFile {
+    public sealed class FirebaseConfigFile {
         /// <summary>Asset path, or null when the project has none.</summary>
         public string Path { get; }
 
