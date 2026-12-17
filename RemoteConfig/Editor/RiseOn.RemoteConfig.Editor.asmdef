@@ -1,0 +1,25 @@
+{
+  "name": "RiseOn.RemoteConfig.Editor",
+  "rootNamespace": "RiseOn.RemoteConfig.Editor",
+  "references": [
+    "RiseOn.Firebase",
+    "RiseOn.Firebase.Editor",
+    "RiseOn.RemoteConfig",
+    "UniTask",
+    "RiseOn.Core.Editor",
+    "RiseOn.Bootstrap"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [
+    "ODIN_INSPECTOR"
+  ],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

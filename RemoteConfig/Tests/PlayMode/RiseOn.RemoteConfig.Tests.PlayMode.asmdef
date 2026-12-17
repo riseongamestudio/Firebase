@@ -1,0 +1,19 @@
+{
+    "name": "RiseOn.RemoteConfig.Tests.PlayMode",
+    "rootNamespace": "RiseOn.RemoteConfig.Tests.PlayMode",
+    "references": [
+        "RiseOn.RemoteConfig",
+        "UniTask",
+        "RiseOn.Bootstrap",
+        "RiseOn.Firebase"
+    ],
+    "includePlatforms": [],
+    "defineConstraints": [
+        "ODIN_INSPECTOR",
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "optionalUnityReferences": [
+        "TestAssemblies"
+    ]
+}
+

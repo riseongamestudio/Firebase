@@ -1,0 +1,21 @@
+{
+  "name": "RiseOn.RemoteConfig",
+  "rootNamespace": "RiseOn.RemoteConfig",
+  "references": [
+    "RiseOn.Firebase",
+    "UniTask",
+    "RiseOn.Core",
+    "RiseOn.Bootstrap"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [
+    "ODIN_INSPECTOR"
+  ],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

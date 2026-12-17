@@ -6,6 +6,11 @@
       "name": "com.riseon.firebase",
       "path": "Core",
       "namespace": "RiseOn.Firebase"
+    },
+    {
+      "name": "com.riseon.firebase.remoteconfig",
+      "path": "RemoteConfig",
+      "namespace": "RiseOn.RemoteConfig"
     }
   ]
 }
