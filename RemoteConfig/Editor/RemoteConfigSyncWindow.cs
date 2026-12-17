@@ -26,7 +26,7 @@ namespace RiseOn.Firebase.RemoteConfig.Editor {
         private string              snapshotProject;
         private string              snapshotLocal;
         private RemoteSyncDirection snapshotDirection;
-        private FirebaseAccessMode  snapshotAccess;
+        private string             snapshotAccess;
         private string              snapshotKeyPath;
         private int                 generation;
 
@@ -85,7 +85,7 @@ namespace RiseOn.Firebase.RemoteConfig.Editor {
                         if (direction is RemoteSyncDirection.Pull) {
                             if (GUILayout.Button($"Pull {selected} change{(selected is 1 ? "" : "s")}", GUILayout.Width(140))) Pull(this);
                         } else {
-                            if (FirebaseAccess.Mode is FirebaseAccessMode.ServiceAccount && GUILayout.Button("Validate", GUILayout.Width(80))) PushAsync(this, publish: false).Forget();
+                            if (FirebaseAccess.Mode.ToString() == "ServiceAccount" && GUILayout.Button("Validate", GUILayout.Width(80))) PushAsync(this, publish: false).Forget();
                             if (GUILayout.Button($"Publish {selected} change{(selected is 1 ? "" : "s")}", GUILayout.Width(140))) PushAsync(this, publish: true).Forget();
                         }
                     }
@@ -175,7 +175,7 @@ namespace RiseOn.Firebase.RemoteConfig.Editor {
                     var template = context.snapshot.Copy();
                     RemoteConfigDiff.ApplyPush(settings, template, selected);
 
-                    if (context.snapshotAccess is FirebaseAccessMode.ServiceAccount) {
+                    if (context.snapshotAccess == "ServiceAccount") {
                         context.SetStatus("Validating", MessageType.None);
                         await RemoteConfigConsole.ValidateAsync(projectId, template);
                         if (request != context.generation) return;
@@ -231,7 +231,7 @@ namespace RiseOn.Firebase.RemoteConfig.Editor {
             static bool IsCurrentSnapshot(RemoteConfigSyncWindow context) {
                 return context.snapshot != null && context.snapshotProject == FirebaseProjectFiles.ProjectId && context.snapshotDirection == context.direction
                     && context.snapshotLocal == JsonUtility.ToJson(RemoteConfigSettingsProvider.Find())
-                    && context.snapshotAccess == FirebaseAccess.Mode && context.snapshotKeyPath == FirebaseAccess.ServiceAccountKeyPath;
+                    && context.snapshotAccess == FirebaseAccess.Mode.ToString() && context.snapshotKeyPath == FirebaseAccess.ServiceAccountKeyPath;
             }
         }
 
@@ -244,19 +244,19 @@ namespace RiseOn.Firebase.RemoteConfig.Editor {
                 var selectedDirection = direction;
                 var settings = RemoteConfigSettingsProvider.LoadOrCreate();
                 var local = JsonUtility.ToJson(settings);
-                var access = FirebaseAccess.Mode;
+                var access = FirebaseAccess.Mode.ToString();
                 var keyPath = FirebaseAccess.ServiceAccountKeyPath;
                 if (projectId == null) throw new InvalidOperationException("The project has no Firebase config file, or its files name different projects.");
                 SetStatus("Fetching the template", MessageType.None);
                 var template = await RemoteConfigConsole.FetchAsync(projectId);
                 if (request != generation) return;
                 if (projectId != FirebaseProjectFiles.ProjectId || selectedDirection != direction || local != JsonUtility.ToJson(settings)
-                    || access != FirebaseAccess.Mode || keyPath != FirebaseAccess.ServiceAccountKeyPath) throw new InvalidOperationException("The project changed during refresh. Refresh again.");
+                    || access != FirebaseAccess.Mode.ToString() || keyPath != FirebaseAccess.ServiceAccountKeyPath) throw new InvalidOperationException("The project changed during refresh. Refresh again.");
                 snapshot = template;
                 snapshotProject = projectId;
                 snapshotDirection = selectedDirection;
                 snapshotLocal = local;
-                snapshotAccess = access;
+                snapshotAccess = access.ToString();
                 snapshotKeyPath = keyPath;
                 version = template.VersionNumber;
                 rows = RemoteConfigDiff.Compare(settings, template, selectedDirection);

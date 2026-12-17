@@ -24,8 +24,8 @@ namespace RiseOn.Firebase.RemoteConfig.Editor {
         }
 
         public static async UniTask<RemoteTemplate> FetchAsync(string projectId) {
-            switch (FirebaseAccess.Mode) {
-                case FirebaseAccessMode.ServiceAccount: {
+            switch (FirebaseAccess.Mode.ToString()) {
+                case "ServiceAccount": {
                     using var request  = await RequestAsync(HttpMethod.Get, projectId, null);
                     using var response = await http.SendAsync(request);
                     var body = await ReadAsync(response);
@@ -33,7 +33,7 @@ namespace RiseOn.Firebase.RemoteConfig.Editor {
                     if (string.IsNullOrWhiteSpace(eTag) || eTag.Trim() is "*") throw new InvalidOperationException("Firebase returned no usable ETag. Refresh before validating or publishing.");
                     return new RemoteTemplate(ParseObject(body), eTag);
                 }
-                case FirebaseAccessMode.FirebaseCli: {
+                case "FirebaseCli": {
                     // An empty template here would read as a console without parameters, and a push would then publish only
                     // the project's, dropping the console's other parameters and conditions.
                     var result = await FirebaseCli.RunJsonAsync($"remoteconfig:get --project {projectId}");
@@ -53,7 +53,7 @@ namespace RiseOn.Firebase.RemoteConfig.Editor {
         /// The CLI cannot, so with it only the local rules run, and the server checks at publish.
         /// </summary>
         public static async UniTask ValidateAsync(string projectId, RemoteTemplate template) {
-            if (FirebaseAccess.Mode is not FirebaseAccessMode.ServiceAccount) return;
+            if (FirebaseAccess.Mode.ToString() != "ServiceAccount") return;
 
             using var request  = await RequestAsync(HttpMethod.Put, projectId, template, validateOnly: true);
             using var response = await http.SendAsync(request);
@@ -65,14 +65,14 @@ namespace RiseOn.Firebase.RemoteConfig.Editor {
         /// Through REST it only replaces the version it was fetched from, so a publish made in between fails instead of being overwritten; the CLI always replaces the latest.
         /// </summary>
         public static async UniTask PublishAsync(string projectId, RemoteTemplate template) {
-            switch (FirebaseAccess.Mode) {
-                case FirebaseAccessMode.ServiceAccount: {
+            switch (FirebaseAccess.Mode.ToString()) {
+                case "ServiceAccount": {
                     using var request  = await RequestAsync(HttpMethod.Put, projectId, template, validateOnly: false);
                     using var response = await http.SendAsync(request);
                     await ReadAsync(response);
                     return;
                 }
-                case FirebaseAccessMode.FirebaseCli: {
+                case "FirebaseCli": {
                     var directory = Path.Combine(Path.GetTempPath(), "RiseOnRemoteConfig-" + Guid.NewGuid().ToString("N"));
                     Directory.CreateDirectory(directory);
                     try {
