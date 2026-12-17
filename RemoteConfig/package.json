@@ -20,5 +20,10 @@
     "url": "https://github.com/riseongamestudio/Firebase.git",
     "directory": "RemoteConfig"
   },
-  "unityRelease": "0f1"
+  "unityRelease": "0f1",
+  "keywords": [
+    "firebase",
+    "remote-config",
+    "live-updates"
+  ]
 }
