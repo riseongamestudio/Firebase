@@ -2,7 +2,7 @@
 using System.Linq;
 using Google.MiniJSON;
 
-namespace RiseOn.RemoteConfig.Editor {
+namespace RiseOn.Firebase.RemoteConfig.Editor {
     /// <summary>A parameter as the console has it, read from the template.</summary>
     internal sealed class ConsoleParameter {
         public string Key { get; }

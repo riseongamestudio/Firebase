@@ -4,7 +4,7 @@ using Cysharp.Threading.Tasks;
 using NUnit.Framework;
 using UnityEngine.TestTools;
 
-namespace RiseOn.RemoteConfig.Tests {
+namespace RiseOn.Firebase.RemoteConfig.Tests {
     public sealed class RemoteValueTests {
         [UnityTest]
         public IEnumerator TypedValueKeepsDefaultAndEmitsOnlyChanges() {
@@ -25,10 +25,10 @@ namespace RiseOn.RemoteConfig.Tests {
         [Test]
         public void FailedFetchHandsRetryToOneOwner() {
             var count = 0;
-            var failure = new RemoteConfigInitFailed(new Exception("offline"), false,
-                () => { ++count; return UniTask.FromResult<RemoteConfigInitResult>(new RemoteConfigInitSucceeded()); },
+            var failure = new FirebaseRemoteConfigSdkFailed(new Exception("offline"), false,
+                () => { ++count; return UniTask.FromResult<FirebaseRemoteConfigSdkResult>(new FirebaseRemoteConfigSdkSucceeded()); },
                 () => UniTask.CompletedTask);
-            Assert.That(failure.RetryAsync().GetAwaiter().GetResult(), Is.TypeOf<RemoteConfigInitSucceeded>());
+            Assert.That(failure.RetryAsync().GetAwaiter().GetResult(), Is.TypeOf<FirebaseRemoteConfigSdkSucceeded>());
             Assert.That(count, Is.EqualTo(1));
             Assert.Throws<InvalidOperationException>(() => failure.RetryAsync());
         }
@@ -36,8 +36,8 @@ namespace RiseOn.RemoteConfig.Tests {
         [Test]
         public void FailedFetchCanContinueOnlyOnce() {
             var count = 0;
-            var failure = new RemoteConfigInitFailed(new Exception("offline"), true,
-                () => UniTask.FromResult<RemoteConfigInitResult>(new RemoteConfigInitSucceeded()),
+            var failure = new FirebaseRemoteConfigSdkFailed(new Exception("offline"), true,
+                () => UniTask.FromResult<FirebaseRemoteConfigSdkResult>(new FirebaseRemoteConfigSdkSucceeded()),
                 () => { ++count; return UniTask.CompletedTask; });
             failure.ContinueAsync().GetAwaiter().GetResult();
             Assert.That(count, Is.EqualTo(1));

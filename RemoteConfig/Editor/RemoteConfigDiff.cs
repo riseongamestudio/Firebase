@@ -4,7 +4,7 @@ using System.Linq;
 using UnityEditor;
 using UnityEngine;
 
-namespace RiseOn.RemoteConfig.Editor {
+namespace RiseOn.Firebase.RemoteConfig.Editor {
     internal enum RemoteSyncDirection {
         Pull
       , Push

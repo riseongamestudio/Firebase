@@ -1,7 +1,7 @@
 ﻿using System;
 using UnityEngine;
 
-namespace RiseOn.RemoteConfig {
+namespace RiseOn.Firebase.RemoteConfig {
     internal enum RemoteValueType {
         Bool
       , Int

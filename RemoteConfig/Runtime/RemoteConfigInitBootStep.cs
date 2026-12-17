@@ -1,15 +1,15 @@
-using System;
+﻿using System;
 using System.Threading;
 using System.Threading.Tasks;
 using RiseOn.Bootstrap;
 using UnityEngine;
 using RiseOn.Firebase;
 
-namespace RiseOn.RemoteConfig {
+namespace RiseOn.Firebase.RemoteConfig {
     internal enum RemoteConfigBootStage { Load }
 
-    internal sealed class RemoteConfigInitBootStep : BootStep {
-        private RemoteConfigInitFailed failure;
+    internal sealed class FirebaseRemoteConfigSdkBootStep : BootStep {
+        private FirebaseRemoteConfigSdkFailed failure;
         public override BootStepSettings CreateDefaults() {
             var result = new BootStepSettings { FailureTitle = "Game settings unavailable", FailureMessage = "We could not load the game settings. Try again or continue with the stored settings." };
             result.Stages.Add(new("Load", "Loading game settings"));
@@ -27,12 +27,12 @@ namespace RiseOn.RemoteConfig {
                 context?.Begin(RemoteConfigBootStage.Load);
                 context?.Indeterminate();
                 failure = null;
-                var result = await RemoteConfigInit.StartAsync(token);
-                failure = result as RemoteConfigInitFailed;
+                var result = await FirebaseRemoteConfigSdk.StartAsync(token);
+                failure = result as FirebaseRemoteConfigSdkFailed;
                 return result switch {
-                    RemoteConfigInitUnsupported => BootResult.NotApplicable("RemoteConfig supports Android and iOS only", postcondition: true),
-                    RemoteConfigInitFailed failed => Failure(failed.Error, failed.CanContinue, failed.Throttled),
-                    RemoteConfigInitSucceeded => BootResult.Succeeded(Application.isEditor && FirebaseRemoteConfigSettings.Current.editorStartup is not EditorStartup.Native ? "Editor simulation" : "Firebase SDK"),
+                    FirebaseRemoteConfigSdkUnsupported => BootResult.NotApplicable("RemoteConfig supports Android and iOS only", postcondition: true),
+                    FirebaseRemoteConfigSdkFailed failed => Failure(failed.Error, failed.CanContinue, failed.Throttled),
+                    FirebaseRemoteConfigSdkSucceeded => BootResult.Succeeded(Application.isEditor && FirebaseRemoteConfigSettings.Current.editorStartup is not EditorStartup.Native ? "Editor simulation" : "Firebase SDK"),
                     _ => throw new InvalidOperationException("Unknown RemoteConfig result")
                 };
             } catch (OperationCanceledException) { return BootResult.Canceled("RemoteConfig startup canceled"); }
@@ -45,14 +45,13 @@ namespace RiseOn.RemoteConfig {
                 token.ThrowIfCancellationRequested();
                 await failure.ContinueAsync();
                 token.ThrowIfCancellationRequested();
-                return BootResult.Degraded("Player chose stored values and in-app defaults after Remote Config failed", postcondition: RemoteConfigInit.IsReady);
+                return BootResult.Degraded("Player chose stored values and in-app defaults after Remote Config failed", postcondition: FirebaseRemoteConfigSdk.IsReady);
             } catch (OperationCanceledException) { return BootResult.Canceled("Remote Config recovery canceled"); }
             catch (Exception error) { return Failure(error); }
         }
         private BootResult Failure(Exception error, bool canContinue = false, bool throttled = false) {
-            return BootResult.Failed(new BootFailure("RiseOn.RemoteConfig", throttled ? "Throttled" : error.GetType().Name, "Load", CreateDefaults().FailureTitle, CreateDefaults().FailureMessage,
+            return BootResult.Failed(new BootFailure("RiseOn.Firebase.RemoteConfig", throttled ? "Throttled" : error.GetType().Name, "Load", CreateDefaults().FailureTitle, CreateDefaults().FailureMessage,
                 (canContinue ? new[] { BootAction.Retry, BootAction.Continue } : new[] { BootAction.Retry }), exception: error));
         }
     }
 }
-

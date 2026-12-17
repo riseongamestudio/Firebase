@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using Cysharp.Threading.Tasks;
@@ -7,7 +7,7 @@ using RiseOn.Core.Editor;
 using UnityEditor;
 using UnityEngine;
 
-namespace RiseOn.RemoteConfig.Editor {
+namespace RiseOn.Firebase.RemoteConfig.Editor {
     /// <summary>
     /// Shows what a pull or a push would change, key by key, and applies the ticked rows.<br/>
     /// A preview belongs to one project, direction and local revision; REST publishes against that preview's ETag and rejects concurrent console edits.

@@ -1,4 +1,4 @@
-﻿namespace RiseOn.RemoteConfig {
+﻿namespace RiseOn.Firebase.RemoteConfig {
     /// <summary>
     /// A typed property per key of Project Settings > RiseOn > Remote Config, which the pack's source generator compiles in from that page, named by the key as written: <c>ads_interval</c> is <c>RemoteKeys.ads_interval</c>.<br/>
     /// It has no member of its own, so no key is kept from it.

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Runtime.CompilerServices;
 using System.Threading;
@@ -7,15 +7,15 @@ using NUnit.Framework;
 using RiseOn.Bootstrap;
 using UnityEngine.TestTools;
 
-namespace RiseOn.RemoteConfig.Tests {
+namespace RiseOn.Firebase.RemoteConfig.Tests {
     internal sealed class BootTests {
         private EditorStartup previous;
-        [SetUp] public void Setup() { previous = FirebaseRemoteConfigSettings.Current.editorStartup; RemoteConfigInit.ResetStatics(); }
-        [TearDown] public void Cleanup() { FirebaseRemoteConfigSettings.Current.editorStartup = previous; RemoteConfigInit.ResetStatics(); }
+        [SetUp] public void Setup() { previous = FirebaseRemoteConfigSettings.Current.editorStartup; FirebaseRemoteConfigSdk.ResetStatics(); }
+        [TearDown] public void Cleanup() { FirebaseRemoteConfigSettings.Current.editorStartup = previous; FirebaseRemoteConfigSdk.ResetStatics(); }
         [TestCase(false)]
         [TestCase(true)]
         public async System.Threading.Tasks.Task FailureKeepsDefaultPlayerTextAndSdkDiagnostics(bool caughtException) {
-            var step = RemoteConfigInit.Boot;
+            var step = FirebaseRemoteConfigSdk.Boot;
             var boot = step.CreateDefaults();
             RiseOn.Bootstrap.BootContext context = null;
             if (caughtException) {
@@ -28,7 +28,7 @@ namespace RiseOn.RemoteConfig.Tests {
             Assert.That(result.Outcome, Is.EqualTo(RiseOn.Bootstrap.BootOutcome.Failed));
             Assert.That(result.Failure.Title, Is.EqualTo(boot.FailureTitle));
             Assert.That(result.Failure.Message, Is.EqualTo(boot.FailureMessage));
-            Assert.That(result.Failure.Domain, Is.EqualTo("RiseOn.RemoteConfig"));
+            Assert.That(result.Failure.Domain, Is.EqualTo("RiseOn.Firebase.RemoteConfig"));
             Assert.That(result.Failure.Phase, Is.EqualTo("Load"));
             Assert.That(result.Failure.Code, Is.EqualTo(caughtException ? nameof(NullReferenceException) : "InvalidOperationException"));
             Assert.That(result.Failure.Exception, Is.Not.Null);
@@ -38,36 +38,36 @@ namespace RiseOn.RemoteConfig.Tests {
 
         }
 
-        [Test] public void BeforeBootFailsWithoutStarting() { Assert.Throws<InvalidOperationException>(() => RemoteConfigInit.WaitUntilCompleteAsync()); Assert.That(RemoteConfigInit.IsReady, Is.False); Assert.Throws<InvalidOperationException>(() => RemoteValues.Get<int>(1)); }
+        [Test] public void BeforeBootFailsWithoutStarting() { Assert.Throws<InvalidOperationException>(() => FirebaseRemoteConfigSdk.WaitUntilCompleteAsync()); Assert.That(FirebaseRemoteConfigSdk.IsReady, Is.False); Assert.Throws<InvalidOperationException>(() => RemoteValues.Get<int>(1)); }
         [Test] public async Task SuccessComesFromSimulationAndBlocksByDefault() {
             FirebaseRemoteConfigSettings.Current.editorStartup = EditorStartup.Success;
-            Assert.That(RemoteConfigInit.Boot.CreateDefaults().Background, Is.False);
-            var result = await RemoteConfigInit.Boot.ExecuteAsync(null, default);
+            Assert.That(FirebaseRemoteConfigSdk.Boot.CreateDefaults().Background, Is.False);
+            var result = await FirebaseRemoteConfigSdk.Boot.ExecuteAsync(null, default);
             Assert.That(result.Outcome, Is.EqualTo(BootOutcome.Succeeded));
             Assert.That(result.Source, Is.EqualTo("Editor simulation"));
-            Assert.That(RemoteConfigInit.IsReady, Is.True);
-            await RemoteConfigInit.WaitUntilCompleteAsync();
+            Assert.That(FirebaseRemoteConfigSdk.IsReady, Is.True);
+            await FirebaseRemoteConfigSdk.WaitUntilCompleteAsync();
         }
         [Test] public async Task FailurePreservesExceptionAndRetryUsesNewAttempt() {
             FirebaseRemoteConfigSettings.Current.editorStartup = EditorStartup.Failure;
-            var failed = await RemoteConfigInit.Boot.ExecuteAsync(null, default);
+            var failed = await FirebaseRemoteConfigSdk.Boot.ExecuteAsync(null, default);
             Assert.That(failed.Outcome, Is.EqualTo(BootOutcome.Failed));
             Assert.That(failed.Failure.Exception, Is.Not.Null);
-            Assert.That(RemoteConfigInit.IsReady, Is.False);
+            Assert.That(FirebaseRemoteConfigSdk.IsReady, Is.False);
             FirebaseRemoteConfigSettings.Current.editorStartup = EditorStartup.Success;
-            var retry = await RemoteConfigInit.Boot.RecoverAsync(BootAction.Retry, null, default);
+            var retry = await FirebaseRemoteConfigSdk.Boot.RecoverAsync(BootAction.Retry, null, default);
             Assert.That(retry.Outcome, Is.EqualTo(BootOutcome.Succeeded));
         }
         [Test] public async Task CanceledAttemptDoesNotInitialize() {
             using var source = new CancellationTokenSource(); source.Cancel();
-            var result = await RemoteConfigInit.Boot.ExecuteAsync(null, source.Token);
+            var result = await FirebaseRemoteConfigSdk.Boot.ExecuteAsync(null, source.Token);
             Assert.That(result.Outcome, Is.EqualTo(BootOutcome.Canceled));
-            Assert.That(RemoteConfigInit.IsReady, Is.False);
+            Assert.That(FirebaseRemoteConfigSdk.IsReady, Is.False);
         }
         [Test] public void EmptySdkMessageStillPreservesCauseAndReason() {
             var error = new Exception("");
-            var method = typeof(RemoteConfigInitBootStep).GetMethod("Failure", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
-            var result = (BootResult)method.Invoke(RemoteConfigInit.Boot, new object[] { error, false, true });
+            var method = typeof(FirebaseRemoteConfigSdkBootStep).GetMethod("Failure", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            var result = (BootResult)method.Invoke(FirebaseRemoteConfigSdk.Boot, new object[] { error, false, true });
             Assert.That(result.Failure.Exception, Is.SameAs(error));
             Assert.That(result.Failure.Code, Is.EqualTo("Throttled"));
             Assert.That(result.Failure.Message, Is.Not.Empty);
@@ -75,11 +75,11 @@ namespace RiseOn.RemoteConfig.Tests {
         }
         [Test] public async Task ContinueReportsDegradedDefaults() {
             FirebaseRemoteConfigSettings.Current.editorStartup = EditorStartup.Failure;
-            await RemoteConfigInit.Boot.ExecuteAsync(null, default);
-            var result = await RemoteConfigInit.Boot.RecoverAsync(BootAction.Continue, null, default);
+            await FirebaseRemoteConfigSdk.Boot.ExecuteAsync(null, default);
+            var result = await FirebaseRemoteConfigSdk.Boot.RecoverAsync(BootAction.Continue, null, default);
             Assert.That(result.Outcome, Is.EqualTo(BootOutcome.Degraded));
             Assert.That(result.Source, Does.Contain("defaults"));
-            Assert.That(RemoteConfigInit.IsReady, Is.True);
+            Assert.That(FirebaseRemoteConfigSdk.IsReady, Is.True);
         }
 
         [UnityTest] public IEnumerator FailedAttemptDroppedByRetryLeavesNoUnobservedException() {
@@ -92,11 +92,11 @@ namespace RiseOn.RemoteConfig.Tests {
             LogAssert.NoUnexpectedReceived();
         }
         [Test] public void FailedAttemptStillFaultsItsAwaiters() {
-            var attempt = new RemoteConfigInit.Attempt();
+            var attempt = new FirebaseRemoteConfigSdk.Attempt();
             attempt.Fail(new InvalidOperationException("startup failed"));
             Assert.Throws<InvalidOperationException>(() => attempt.Result.Task.GetAwaiter().GetResult());
             Assert.Throws<InvalidOperationException>(() => attempt.Result.Task.GetAwaiter().GetResult());
         }
-        [MethodImpl(MethodImplOptions.NoInlining)] private static void DropFailedAttempt() { new RemoteConfigInit.Attempt().Fail(new InvalidOperationException("startup failed")); }
+        [MethodImpl(MethodImplOptions.NoInlining)] private static void DropFailedAttempt() { new FirebaseRemoteConfigSdk.Attempt().Fail(new InvalidOperationException("startup failed")); }
     }
 }

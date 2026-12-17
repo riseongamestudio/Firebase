@@ -1,10 +1,10 @@
 {
-  "name": "RiseOn.RemoteConfig.Editor",
-  "rootNamespace": "RiseOn.RemoteConfig.Editor",
+  "name": "RiseOn.Firebase.RemoteConfig.Editor",
+  "rootNamespace": "RiseOn.Firebase.RemoteConfig.Editor",
   "references": [
     "RiseOn.Firebase",
     "RiseOn.Firebase.Editor",
-    "RiseOn.RemoteConfig",
+    "RiseOn.Firebase.RemoteConfig",
     "UniTask",
     "RiseOn.Core.Editor",
     "RiseOn.Bootstrap"

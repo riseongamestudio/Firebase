@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -12,9 +12,9 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-namespace RiseOn.RemoteConfig.Editor {
+namespace RiseOn.Firebase.RemoteConfig.Editor {
     /// <summary>
-    /// The keys as the pack's source generator reads them, one "id, key, type, description" line each, split by tabs; it compiles them into RiseOn.RemoteConfig as <see cref="RemoteKey"/> and the properties of <see cref="RemoteKeys"/>.<br/>
+    /// The keys as the pack's source generator reads them, one "id, key, type, description" line each, split by tabs; it compiles them into RiseOn.Firebase.RemoteConfig as <see cref="RemoteKey"/> and the properties of <see cref="RemoteKeys"/>.<br/>
     /// Defaults and the live flag stay out, so editing them does not recompile.<br/>
     /// Written only when Apply is pressed or chosen as the settings page closes; never on import or by hand.<br/>
     /// Writing keys never edits callers; preview and refactor caller renames explicitly before writing the new keys.
@@ -244,5 +244,3 @@ namespace RiseOn.RemoteConfig.Editor {
         }
     }
 }
-
-

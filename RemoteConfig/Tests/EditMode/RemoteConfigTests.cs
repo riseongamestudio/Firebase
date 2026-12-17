@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -7,13 +7,13 @@ using System.Text.RegularExpressions;
 using Cysharp.Threading.Tasks;
 using NUnit.Framework;
 using RiseOn.Core.TestSupport;
-using RiseOn.RemoteConfig.Editor;
+using RiseOn.Firebase.RemoteConfig.Editor;
 using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEditor;
 using UnityEditor.Build;
 
-namespace RiseOn.RemoteConfig.Tests {
+namespace RiseOn.Firebase.RemoteConfig.Tests {
     public sealed class RemoteConfigTests {
         [TestCase("true", true)]
         [TestCase("YES", true)]
@@ -37,7 +37,7 @@ namespace RiseOn.RemoteConfig.Tests {
         public void SettingsScriptKeepsGuidAndLoadsAtNewNamespace() {
             const string Guid = "8f1eeddaaed07df4789a1b0bca77fdf9";
             var path = UnityEditor.AssetDatabase.GUIDToAssetPath(Guid);
-            Assert.That(path, Is.EqualTo("Packages/com.riseon.remoteconfig/Runtime/FirebaseRemoteConfigSettings.cs"));
+            Assert.That(path, Is.EqualTo("Packages/com.riseon.firebase.remoteconfig/Runtime/FirebaseRemoteConfigSettings.cs"));
             var script = UnityEditor.AssetDatabase.LoadAssetAtPath<UnityEditor.MonoScript>(path);
             Assert.That(script.GetClass(), Is.EqualTo(typeof(FirebaseRemoteConfigSettings)));
             Assert.That(RemoteConfigSettingsProvider.PagePath, Is.EqualTo("Project/RiseOn/RemoteConfig"));
@@ -79,11 +79,11 @@ namespace RiseOn.RemoteConfig.Tests {
                 coins.Changed += _ => ++changes;
                 lives.Changed += _ => ++changes;
                 LogAssert.Expect(LogType.Error, new Regex("applying launch values failed.*lives"));
-                var result = RemoteConfigInit.ApplyLaunch(new[] { coins, lives }, key => key is "coins" ? "30" : "abc",
-                    () => UniTask.FromResult<RemoteConfigInitResult>(new RemoteConfigInitSucceeded()), () => UniTask.CompletedTask);
-                Assert.That(result, Is.TypeOf<RemoteConfigInitFailed>());
-                Assert.That(((RemoteConfigInitFailed)result).Error, Is.TypeOf<FormatException>());
-                Assert.That(RemoteConfigInit.IsReady, Is.False);
+                var result = FirebaseRemoteConfigSdk.ApplyLaunch(new[] { coins, lives }, key => key is "coins" ? "30" : "abc",
+                    () => UniTask.FromResult<FirebaseRemoteConfigSdkResult>(new FirebaseRemoteConfigSdkSucceeded()), () => UniTask.CompletedTask);
+                Assert.That(result, Is.TypeOf<FirebaseRemoteConfigSdkFailed>());
+                Assert.That(((FirebaseRemoteConfigSdkFailed)result).Error, Is.TypeOf<FormatException>());
+                Assert.That(FirebaseRemoteConfigSdk.IsReady, Is.False);
                 Assert.That(coins.Value, Is.EqualTo(20));
                 Assert.That(lives.Value, Is.EqualTo(20));
                 Assert.That(changes, Is.Zero);
@@ -98,10 +98,10 @@ namespace RiseOn.RemoteConfig.Tests {
             try {
                 var value = Integer("coins", 1);
                 LogAssert.Expect(LogType.Error, new Regex("applying launch values failed"));
-                var result = (RemoteConfigInitFailed)RemoteConfigInit.ApplyLaunch(new[] { value }, _ => "abc",
-                    () => UniTask.FromResult(RemoteConfigInit.ApplyLaunch(new[] { value }, _ => "30", null, null)), null);
-                Assert.That(result.RetryAsync().GetAwaiter().GetResult(), Is.TypeOf<RemoteConfigInitSucceeded>());
-                Assert.That(RemoteConfigInit.IsReady, Is.True);
+                var result = (FirebaseRemoteConfigSdkFailed)FirebaseRemoteConfigSdk.ApplyLaunch(new[] { value }, _ => "abc",
+                    () => UniTask.FromResult(FirebaseRemoteConfigSdk.ApplyLaunch(new[] { value }, _ => "30", null, null)), null);
+                Assert.That(result.RetryAsync().GetAwaiter().GetResult(), Is.TypeOf<FirebaseRemoteConfigSdkSucceeded>());
+                Assert.That(FirebaseRemoteConfigSdk.IsReady, Is.True);
                 Assert.That(value.Value, Is.EqualTo(30));
             } finally {
                 ResetLaunch();
@@ -114,16 +114,16 @@ namespace RiseOn.RemoteConfig.Tests {
             try {
                 var value = Integer("coins", 1);
                 LogAssert.Expect(LogType.Error, new Regex("applying launch values failed"));
-                var result = (RemoteConfigInitFailed)RemoteConfigInit.ApplyLaunch(new[] { value }, _ => "abc", null,
+                var result = (FirebaseRemoteConfigSdkFailed)FirebaseRemoteConfigSdk.ApplyLaunch(new[] { value }, _ => "abc", null,
                     () => {
                         LogAssert.Expect(LogType.Warning, new Regex("Continue uses the in-app default for coins"));
-                        var continued = RemoteConfigInit.ApplyLaunch(new[] { value }, _ => "abc", null, null, useDefaults: true);
-                        Assert.That(continued, Is.TypeOf<RemoteConfigInitSucceeded>());
+                        var continued = FirebaseRemoteConfigSdk.ApplyLaunch(new[] { value }, _ => "abc", null, null, useDefaults: true);
+                        Assert.That(continued, Is.TypeOf<FirebaseRemoteConfigSdkSucceeded>());
                         return UniTask.CompletedTask;
                     });
-                Assert.That(RemoteConfigInit.IsReady, Is.False);
+                Assert.That(FirebaseRemoteConfigSdk.IsReady, Is.False);
                 result.ContinueAsync().GetAwaiter().GetResult();
-                Assert.That(RemoteConfigInit.IsReady, Is.True);
+                Assert.That(FirebaseRemoteConfigSdk.IsReady, Is.True);
                 Assert.That(value.Value, Is.EqualTo(20));
             } finally {
                 ResetLaunch();
@@ -247,7 +247,7 @@ namespace RiseOn.RemoteConfig.Tests {
         }
 
         private static void ResetLaunch() {
-            typeof(RemoteConfigInit).GetMethod("ResetStatics", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, null);
+            typeof(FirebaseRemoteConfigSdk).GetMethod("ResetStatics", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, null);
         }
 
         private static RemoteTemplate Template(string coins, bool conditional) {

@@ -1,10 +1,10 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using RiseOn.Core;
 using Sirenix.OdinInspector;
 using UnityEngine;
 using RiseOn.Bootstrap;
 
-namespace RiseOn.RemoteConfig {
+namespace RiseOn.Firebase.RemoteConfig {
     internal enum EditorStartup { Success, Failure, Native }
     /// <summary>The loading strategies of Firebase's Remote Config docs that a game with a boot screen can use.</summary>
     internal enum RemoteConfigLoading {
@@ -15,7 +15,7 @@ namespace RiseOn.RemoteConfig {
     }
 
     /// <summary>
-    /// The project's Remote Config parameters and fetch settings, edited in Project Settings > RiseOn > Remote Config and kept in a Resources asset that <see cref="RemoteConfigInit"/> reads at launch.
+    /// The project's Remote Config parameters and fetch settings, edited in Project Settings > RiseOn > Remote Config and kept in a Resources asset that <see cref="FirebaseRemoteConfigSdk"/> reads at launch.
     /// </summary>
     internal sealed class FirebaseRemoteConfigSettings : ScriptableObject {
 

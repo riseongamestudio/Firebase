@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
-namespace RiseOn.RemoteConfig {
+namespace RiseOn.Firebase.RemoteConfig {
     /// <summary>
     /// Every parameter of <see cref="FirebaseRemoteConfigSettings"/> as a typed value, made the first time any is asked for and kept for the whole run.<br/>
     /// Games read them through <see cref="RemoteKeys"/>, by enum number.
@@ -30,7 +30,7 @@ namespace RiseOn.RemoteConfig {
 
         /// <summary>The parameter with this enum number; throws when there is none or it is not a <typeparamref name="T"/>.</summary>
         internal static RemoteValue<T> Get<T>(int id) {
-            if (!RemoteConfigInit.IsReady && !RemoteConfigInit.IsUnsupported) throw new InvalidOperationException("Run RemoteConfigInit.Boot and await its outcome before reading keys.");
+            if (!FirebaseRemoteConfigSdk.IsReady && !FirebaseRemoteConfigSdk.IsUnsupported) throw new InvalidOperationException("Run FirebaseRemoteConfigSdk.Boot and await its outcome before reading keys.");
             if (!ById.TryGetValue(id, out var value)) throw new KeyNotFoundException($"{nameof(RemoteValues)}: no parameter has the number {id}");
 
             return Cast(value);
@@ -49,7 +49,7 @@ namespace RiseOn.RemoteConfig {
                 try {
                     changes.Add(value.Prepare(read(value.Key)));
                 } catch (FormatException e) when (useDefaults) {
-                    Debug.LogWarning($"{nameof(RemoteConfigInit)}: Continue uses the in-app default for {value.Key} ({e.Message})");
+                    Debug.LogWarning($"{nameof(FirebaseRemoteConfigSdk)}: Continue uses the in-app default for {value.Key} ({e.Message})");
                     changes.Add(value.Prepare(null));
                 }
             }

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Globalization;
 using RiseOn.Core.Editor;
 using Sirenix.OdinInspector.Editor;
@@ -6,7 +6,7 @@ using Sirenix.Utilities.Editor;
 using UnityEditor;
 using UnityEngine;
 
-namespace RiseOn.RemoteConfig.Editor {
+namespace RiseOn.Firebase.RemoteConfig.Editor {
     /// <summary>
     /// Draws a parameter header with its key and type; its arrow opens the default, Live, description and group, aligned with the value column.<br/>
     /// Written through the value entries, with undo; its id is for enum fields only.

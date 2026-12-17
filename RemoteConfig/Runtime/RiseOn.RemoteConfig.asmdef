@@ -1,6 +1,6 @@
 {
-  "name": "RiseOn.RemoteConfig",
-  "rootNamespace": "RiseOn.RemoteConfig",
+  "name": "RiseOn.Firebase.RemoteConfig",
+  "rootNamespace": "RiseOn.Firebase.RemoteConfig",
   "references": [
     "RiseOn.Firebase",
     "UniTask",

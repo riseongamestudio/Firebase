@@ -10,7 +10,7 @@ using Google.MiniJSON;
 using RiseOn.Firebase.Editor;
 using UnityEngine;
 
-namespace RiseOn.RemoteConfig.Editor {
+namespace RiseOn.Firebase.RemoteConfig.Editor {
     /// <summary>
     /// Reads and publishes the project's Remote Config template, through the REST API with a service account or through the Firebase CLI with the developer's sign-in, as <see cref="FirebaseAccess.Mode"/> says.
     /// </summary>

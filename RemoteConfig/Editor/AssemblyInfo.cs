@@ -1,3 +1,3 @@
 ﻿using System.Runtime.CompilerServices;
 
-[assembly: InternalsVisibleTo("RiseOn.RemoteConfig.Tests.EditMode")]
+[assembly: InternalsVisibleTo("RiseOn.Firebase.RemoteConfig.Tests.EditMode")]

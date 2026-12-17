@@ -1,4 +1,4 @@
-using System.Linq;
+﻿using System.Linq;
 using RiseOn.Firebase.Editor;
 using RiseOn.Core.Editor;
 using Sirenix.OdinInspector;
@@ -6,7 +6,7 @@ using Sirenix.OdinInspector.Editor;
 using UnityEditor;
 using UnityEngine;
 
-namespace RiseOn.RemoteConfig.Editor {
+namespace RiseOn.Firebase.RemoteConfig.Editor {
     /// <summary>
     /// Project Settings > RiseOn > Remote Config: the parameters, which code reads through RemoteKeys, the fetch settings, and pull and push with the Firebase console.<br/>
     /// Edits go straight to the asset, with undo; the keys file waits for the page to close, since writing it recompiles.
@@ -90,7 +90,7 @@ namespace RiseOn.RemoteConfig.Editor {
 
             foreach (var issue in RemoteParameterRules.Issues(settings)) {
                 if (!HelpBoxUtility.Draw(issue.Message, MessageType.Error, new GUIContent("Edit"))) continue;
-                SessionState.SetBool("RiseOn.RemoteConfig.Parameters", true);
+                SessionState.SetBool("RiseOn.Firebase.RemoteConfig.Parameters", true);
                 SettingsFocus.Request(settings, $"{nameof(FirebaseRemoteConfigSettings.parameters)}.Array.data[{issue.Index}].{issue.Field}");
             }
             DrawRenames(settings);
@@ -129,7 +129,7 @@ namespace RiseOn.RemoteConfig.Editor {
                 if (child != parameters) child.Draw();
             }
 
-            using (var section = Section.Foldout("RiseOn.RemoteConfig.Parameters", "Parameters", "The keys the game reads, with the values it uses until a fetch brings the console's.", buttons: 4, padded: false, onFold: (open, alt) => {
+            using (var section = Section.Foldout("RiseOn.Firebase.RemoteConfig.Parameters", "Parameters", "The keys the game reads, with the values it uses until a fetch brings the console's.", buttons: 4, padded: false, onFold: (open, alt) => {
                 if (alt) Section.SetExpandedRecursively(parameters, open);
             })) {
                 using (new EditorGUI.DisabledScope(projectId == null)) {
@@ -147,7 +147,7 @@ namespace RiseOn.RemoteConfig.Editor {
                 if (section.Button(0, SdfIconType.Plus, "Add a parameter")) {
                     resolver.QueueAdd(new object[] { NewParameter(settings) });
                     // The new row shows, on a folded section too.
-                    SessionState.SetBool("RiseOn.RemoteConfig.Parameters", true);
+                    SessionState.SetBool("RiseOn.Firebase.RemoteConfig.Parameters", true);
                 }
 
                 if (section.Open) {

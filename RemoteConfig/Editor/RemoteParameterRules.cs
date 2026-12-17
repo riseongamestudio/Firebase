@@ -5,7 +5,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using Google.MiniJSON;
 
-namespace RiseOn.RemoteConfig.Editor {
+namespace RiseOn.Firebase.RemoteConfig.Editor {
     /// <summary>The console's rules for keys and values, and the mapping between its value types and the package's.</summary>
     internal static class RemoteParameterRules {
         public const int MaxParameters = 2000;

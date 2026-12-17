@@ -4,15 +4,15 @@ using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Text;
-using RiseOn.RemoteConfig.Generator;
+using RiseOn.Firebase.RemoteConfig.Generator;
 
 internal static class Program {
     private static int Main() {
         try {
             var cases = 0;
             foreach (var key in new[] { "coins", "class", "RemoteValue", "Equals" }) {
-                var compilation = CSharpCompilation.Create("RiseOn.RemoteConfig",
-                    new[] { CSharpSyntaxTree.ParseText("namespace RiseOn.RemoteConfig { internal static class RemoteValues { internal static RemoteValue<T> Get<T>(int id) => null; } public sealed class RemoteValue<T> { } public static partial class RemoteKeys { } }") },
+                var compilation = CSharpCompilation.Create("RiseOn.Firebase.RemoteConfig",
+                    new[] { CSharpSyntaxTree.ParseText("namespace RiseOn.Firebase.RemoteConfig { internal static class RemoteValues { internal static RemoteValue<T> Get<T>(int id) => null; } public sealed class RemoteValue<T> { } public static partial class RemoteKeys { } }") },
                     ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")).Split(Path.PathSeparator).Select(path => MetadataReference.CreateFromFile(path)),
                     new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
                 GeneratorDriver driver = CSharpGeneratorDriver.Create(new[] { new RiseOnRemoteConfigGenerator() }, new[] { new Input("42\t" + key + "\tint\tA & B < C") });
@@ -20,12 +20,12 @@ internal static class Program {
                 var errors = updated.GetDiagnostics().Concat(diagnostics).Where(d => d.Severity is DiagnosticSeverity.Error).ToArray();
                 if (errors.Length > 0) throw new InvalidOperationException(string.Join("\n", errors.Select(e => e.ToString())));
                 var text = driver.GetRunResult().GeneratedTrees.Single().ToString();
-                if (!text.Contains("namespace RiseOn.RemoteConfig") || !text.Contains("= 42") || !text.Contains("A &amp; B &lt; C") || text.Contains("RiseOn.Firebase.RemoteConfig")) throw new InvalidOperationException("Generated API identity changed.");
+                if (!text.Contains("namespace RiseOn.Firebase.RemoteConfig") || !text.Contains("= 42") || !text.Contains("A &amp; B &lt; C") || text.Contains("RiseOn.Firebase.RemoteConfig")) throw new InvalidOperationException("Generated API identity changed.");
                 ++cases;
             }
             foreach (var line in new[] { "0\tbad\tint\tx", "1\tbad-key\tint\tx", "1\tkey\tdouble\tx", "malformed" }) {
                 GeneratorDriver driver = CSharpGeneratorDriver.Create(new[] { new RiseOnRemoteConfigGenerator() }, new[] { new Input(line) });
-                var result = driver.RunGenerators(CSharpCompilation.Create("RiseOn.RemoteConfig")).GetRunResult();
+                var result = driver.RunGenerators(CSharpCompilation.Create("RiseOn.Firebase.RemoteConfig")).GetRunResult();
                 if (!result.Diagnostics.Any(d => d.Id is "RISEONRC001")) throw new InvalidOperationException("Malformed input accepted.");
                 ++cases;
             }

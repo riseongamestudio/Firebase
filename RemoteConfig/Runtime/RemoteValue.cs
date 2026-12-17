@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using System.Globalization;
 
-namespace RiseOn.RemoteConfig {
+namespace RiseOn.Firebase.RemoteConfig {
     /// <summary>A parameter's current value, without its type; see <see cref="RemoteValue{T}"/>.</summary>
     public abstract class RemoteValue {
         internal int Id { get; }
@@ -90,7 +90,7 @@ namespace RiseOn.RemoteConfig {
 
     /// <summary>
     /// A parameter's current value.<br/>
-    /// Until <see cref="RemoteConfigInit"/> completes it is the in-app default; then it is the value of launch, and for live parameters each value published later.
+    /// Until <see cref="FirebaseRemoteConfigSdk"/> completes it is the in-app default; then it is the value of launch, and for live parameters each value published later.
     /// </summary>
     public sealed class RemoteValue<T> : RemoteValue {
         internal delegate bool Parser(string text, out T value);

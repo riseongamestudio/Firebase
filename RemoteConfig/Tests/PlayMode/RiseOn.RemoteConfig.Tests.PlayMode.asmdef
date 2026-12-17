@@ -1,8 +1,8 @@
 {
-    "name": "RiseOn.RemoteConfig.Tests.PlayMode",
-    "rootNamespace": "RiseOn.RemoteConfig.Tests.PlayMode",
+    "name": "RiseOn.Firebase.RemoteConfig.Tests.PlayMode",
+    "rootNamespace": "RiseOn.Firebase.RemoteConfig.Tests.PlayMode",
     "references": [
-        "RiseOn.RemoteConfig",
+        "RiseOn.Firebase.RemoteConfig",
         "UniTask",
         "RiseOn.Bootstrap",
         "RiseOn.Firebase"

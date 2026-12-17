@@ -1,10 +1,10 @@
 {
-  "name": "RiseOn.RemoteConfig.Tests.EditMode",
-  "rootNamespace": "RiseOn.RemoteConfig.Tests.EditMode",
+  "name": "RiseOn.Firebase.RemoteConfig.Tests.EditMode",
+  "rootNamespace": "RiseOn.Firebase.RemoteConfig.Tests.EditMode",
   "references": [
-    "RiseOn.RemoteConfig",
+    "RiseOn.Firebase.RemoteConfig",
     "UniTask",
-    "RiseOn.RemoteConfig.Editor",
+    "RiseOn.Firebase.RemoteConfig.Editor",
     "RiseOn.Bootstrap",
     "RiseOn.Firebase",
     "RiseOn.Core.TestSupport"
