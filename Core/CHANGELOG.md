@@ -13,7 +13,6 @@ All significant changes to `com.riseon.firebase` follow [Keep a Changelog](https
 
 - Expose the Firebase Editor access contract for Remote Config integrations.
 
-## [Unreleased]
 
 ## [7.0.0] - 2026-12-17
 
