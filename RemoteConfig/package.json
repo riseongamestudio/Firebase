@@ -1,10 +1,10 @@
 {
   "name": "com.riseon.firebase.remoteconfig",
-  "version": "4.0.4",
+  "version": "4.0.5",
   "displayName": "RiseOn Remote Config",
   "description": "Typed Remote Config values through RemoteConfigInit.Boot, live updates and explicit key generation",
   "unity": "6000.7",
-  "documentationUrl": "https://github.com/riseongamestudio/Firebase/blob/com.riseon.firebase.remoteconfig/4.0.4/RemoteConfig/README.md",
+  "documentationUrl": "https://github.com/riseongamestudio/Firebase/blob/com.riseon.firebase.remoteconfig/4.0.5/RemoteConfig/README.md",
   "author": {
     "name": "RiseOn"
   },
