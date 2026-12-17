@@ -22,7 +22,7 @@ Add the RiseOn registry and install the package. The Git and local installation 
 
 <!-- riseon:self-install -->
 ```json
-{"scopedRegistries":[{"name":"RiseOn","url":"https://upm.riseongamestudio.com","scopes":["com.riseon","com.google.firebase"]}],"dependencies":{"com.riseon.firebase.remoteconfig":"4.0.5"}}
+{"scopedRegistries":[{"name":"RiseOn","url":"https://upm.riseongamestudio.com","scopes":["com.riseon","com.google.firebase"]}],"dependencies":{"com.riseon.firebase.remoteconfig":"4.0.7"}}
 ```
 <!-- /riseon:self-install -->
 
@@ -45,7 +45,7 @@ var result = await FirebaseRemoteConfigSdk.Boot.WhenReady();
 
 ## Change log
 
-Version 4.0.5 restores the Firebase package identity for Core 8 and Bootstrap 6.0.2.
+Version 4.0.7 restores the Firebase package identity for Core 8 and Bootstrap 6.0.2.
 
 ## License
 
