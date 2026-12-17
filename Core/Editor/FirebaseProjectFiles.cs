@@ -40,7 +40,7 @@ namespace RiseOn.Firebase.Editor {
     }
 
     /// <summary>Reads google-services.json and GoogleService-Info.plist, which say which Firebase project the game uses.</summary>
-    internal static class FirebaseProjectFiles {
+    public static class FirebaseProjectFiles {
         public const string AndroidFileName = "google-services.json";
         public const string IOSFileName     = "GoogleService-Info.plist";
 

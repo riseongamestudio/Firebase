@@ -11,7 +11,7 @@ using Debug = UnityEngine.Debug;
 
 namespace RiseOn.Firebase.Editor {
     /// <summary>What <c>firebase login:list</c> says: the CLI's version and the Google account it signed in with.</summary>
-    internal sealed class FirebaseCliStatus {
+    public sealed class FirebaseCliStatus {
         /// <summary>Null when the CLI is not installed or not on the PATH the Editor sees.</summary>
         public string Version { get; }
 
@@ -34,7 +34,7 @@ namespace RiseOn.Firebase.Editor {
     /// <summary>
     /// Runs the Firebase CLI (firebase-tools) the developer installed and signed in with <c>firebase login</c>, which keeps its own Google sign-in; the package keeps no Google credentials of its own.
     /// </summary>
-    internal static class FirebaseCli {
+    public static class FirebaseCli {
         private static readonly Regex jsonStart = new("^{", RegexOptions.Multiline);
 
         /// <summary>Runs <c>firebase &lt;arguments&gt; --json</c> and returns the <c>result</c> it prints.</summary>

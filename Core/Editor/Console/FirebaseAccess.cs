@@ -5,7 +5,7 @@ using UnityEditor;
 using UnityEngine;
 
 namespace RiseOn.Firebase.Editor {
-    internal enum FirebaseAccessMode {
+    public enum FirebaseAccessMode {
         /// <summary>The Firebase CLI, signed in with the developer's Google account.</summary>
         [InspectorName("Firebase CLI")]
         FirebaseCli
@@ -19,7 +19,7 @@ namespace RiseOn.Firebase.Editor {
     /// How this machine's Editor tools reach the Firebase project.<br/>
     /// Kept per user in UserSettings, so a key path or a sign-in never lands in the repository.
     /// </summary>
-    internal static class FirebaseAccess {
+    public static class FirebaseAccess {
         private const string ModeKey = "RiseOn.Firebase.AccessMode";
         private const string KeyKey  = "RiseOn.Firebase.ServiceAccountKey";
 

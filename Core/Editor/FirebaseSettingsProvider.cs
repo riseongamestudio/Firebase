@@ -13,7 +13,7 @@ namespace RiseOn.Firebase.Editor {
     /// <summary>
     /// Project Settings > RiseOn > Firebase: the config files the game ships, the settings the startup applies, and how this machine's Editor tools reach the project.
     /// </summary>
-    internal static class FirebaseSettingsProvider {
+    public static class FirebaseSettingsProvider {
         public const   string PagePath        = "Project/RiseOn/Firebase";
         internal const string AppCheckPackage = "com.google.firebase.app-check";
 
@@ -28,7 +28,7 @@ namespace RiseOn.Firebase.Editor {
 #endif
 
         [MenuItem("RiseOn/Firebase", priority = 1000)]
-        internal static void Open() {
+        public static void Open() {
             SettingsService.OpenProjectSettings(PagePath);
         }
 
