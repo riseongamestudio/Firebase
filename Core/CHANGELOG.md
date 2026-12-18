@@ -4,6 +4,10 @@ All significant changes to `com.riseon.firebase` follow [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [8.0.8] - 2026-12-19
+
+- Publish the corrected Odin 4.1 and Unity 6.7 dependency closure.
+
 ## [8.0.2] - 2026-12-19
 
 - Republish the corrected Odin 4.1 and Unity 6.7 dependency closure.

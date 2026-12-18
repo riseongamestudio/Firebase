@@ -38,7 +38,7 @@ Install Odin first, then add missing registries to `Packages/manifest.json`. Use
     {"name":"RiseOn","url":"https://upm.riseongamestudio.com","scopes":["com.riseon","com.google.firebase"]},
     {"name":"OpenUPM","url":"https://package.openupm.com","scopes":["com.cysharp","com.google","com.annulusgames"]}
   ],
-  "dependencies": {"com.riseon.firebase":"8.0.2"}
+  "dependencies": {"com.riseon.firebase":"8.0.8"}
 }
 ```
 <!-- /riseon:self-install -->
