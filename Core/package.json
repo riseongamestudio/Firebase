@@ -1,16 +1,17 @@
 {
   "name": "com.riseon.firebase",
-  "version": "8.0.6",
+  "version": "8.0.7",
   "displayName": "RiseOn Firebase",
   "description": "Firebase initialization through FirebaseSdk.Boot with explicit retry and Editor simulation",
   "unity": "6000.7",
-  "documentationUrl": "https://github.com/riseongamestudio/Firebase/blob/com.riseon.firebase/8.0.6/Core/README.md",
+  "unityRelease": "0f1",
+  "documentationUrl": "https://github.com/riseongamestudio/Firebase/blob/com.riseon.firebase/8.0.7/Core/README.md",
   "author": {
     "name": "RiseOn"
   },
   "dependencies": {
     "com.google.firebase.app": "13.17.0",
-    "com.riseon.core": "8.0.14",
+    "com.riseon.core": "8.0.18",
     "com.cysharp.unitask": "2.5.11",
     "com.riseon.bootstrap": "6.0.2",
     "com.unity.nuget.newtonsoft-json": "3.2.1"

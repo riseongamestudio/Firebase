@@ -2,7 +2,7 @@
 
 All significant changes to `com.riseon.firebase` follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
-## [8.0.6] - 2026-12-19
+## [8.0.7] - 2026-12-19
 
 - Require Odin Inspector 4.1 and Core 8.0.14.
 
