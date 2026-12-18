@@ -1,3 +1,8 @@
+## 8.0.0
+
+- Retarget Unity 6000.7.0f1 with RiseOn Core 8.0.0 and Bootstrap 6.0.2; no legacy Bootstrapper/Utils dependency remains.
+- Keep FirebaseSdk.Boot, retry, Editor simulation, App Check and native dependency checks unchanged.
+
 # Change log
 
 All significant changes to `com.riseon.firebase` follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
@@ -161,3 +166,4 @@ All significant changes to `com.riseon.firebase` follow [Keep a Changelog](https
 ## [1.0.0] - 2026-11-20
 
 Initial release.
+
