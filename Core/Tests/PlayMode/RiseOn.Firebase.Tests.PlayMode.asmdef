@@ -3,12 +3,14 @@
     "rootNamespace": "RiseOn.Firebase.Tests.PlayMode",
     "references": [
         "RiseOn.Firebase",
-        "RiseOn.Bootstrapper",
+        "RiseOn.Bootstrap",
         "UniTask"
     ],
     "includePlatforms": [],
     "defineConstraints": [
         "ODIN_INSPECTOR",
+        "ODIN_INSPECTOR_4",
+        "ODIN_INSPECTOR_4_0"
         "UNITY_INCLUDE_TESTS",
         "UNITY_EDITOR"
     ],
