@@ -1,10 +1,10 @@
 {
   "name": "com.riseon.firebase",
-  "version": "8.0.8",
+  "version": "8.0.9",
   "displayName": "RiseOn Firebase",
   "description": "Firebase initialization through FirebaseSdk.Boot with explicit retry and Editor simulation",
   "unity": "6000.7",
-  "documentationUrl": "https://github.com/riseongamestudio/Firebase/blob/v8.0.8/README.md",
+  "documentationUrl": "https://github.com/riseongamestudio/Firebase/blob/com.riseon.firebase/8.0.9/Core/README.md",
   "author": {
     "name": "RiseOn"
   },
@@ -17,7 +17,8 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/riseongamestudio/Firebase.git"
+    "url": "https://github.com/riseongamestudio/Firebase.git",
+    "directory": "Core"
   },
   "keywords": [
     "firebase",
