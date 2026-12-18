@@ -1,21 +1,21 @@
 {
-    "name": "RiseOn.Firebase.Tests.EditMode",
-    "rootNamespace": "RiseOn.Firebase.Tests.EditMode",
-    "references": [
-        "RiseOn.Firebase",
-        "RiseOn.Bootstrap",
-        "UniTask"
-    ],
-    "includePlatforms": [
-        "Editor"
-    ],
-    "defineConstraints": [
-        "ODIN_INSPECTOR",
-        "UNITY_INCLUDE_TESTS",
-        "UNITY_EDITOR"
-    ],
-    "optionalUnityReferences": [
-        "TestAssemblies"
-    ],
-    "autoReferenced": false
+  "name": "RiseOn.Firebase.Tests.EditMode",
+  "rootNamespace": "RiseOn.Firebase.Tests.EditMode",
+  "references": [
+    "RiseOn.Firebase",
+    "RiseOn.Bootstrap",
+    "UniTask"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "defineConstraints": [
+    "ODIN_INSPECTOR_4",
+    "UNITY_INCLUDE_TESTS",
+    "UNITY_EDITOR"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "autoReferenced": false
 }

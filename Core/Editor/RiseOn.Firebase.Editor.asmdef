@@ -1,30 +1,30 @@
 {
-    "name": "RiseOn.Firebase.Editor",
-    "rootNamespace": "RiseOn.Firebase.Editor",
-    "references": [
-        "RiseOn.Firebase",
-        "UniTask",
-        "RiseOn.Core.Editor",
-        "RiseOn.Bootstrap",
-        "Unity.Newtonsoft.Json"
-    ],
-    "includePlatforms": [
-        "Editor"
-    ],
-    "excludePlatforms": [],
-    "allowUnsafeCode": false,
-    "overrideReferences": false,
-    "precompiledReferences": [],
-    "autoReferenced": true,
-    "defineConstraints": [
-        "ODIN_INSPECTOR"
-    ],
-    "versionDefines": [
-        {
-            "name": "com.google.firebase.app-check",
-            "expression": "0.0.1",
-            "define": "FIREBASE_SUPPORT_APPCHECK"
-        }
-    ],
-    "noEngineReferences": false
+  "name": "RiseOn.Firebase.Editor",
+  "rootNamespace": "RiseOn.Firebase.Editor",
+  "references": [
+    "RiseOn.Firebase",
+    "UniTask",
+    "RiseOn.Core.Editor",
+    "RiseOn.Bootstrap",
+    "Unity.Newtonsoft.Json"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [
+    "ODIN_INSPECTOR_4"
+  ],
+  "versionDefines": [
+    {
+      "name": "com.google.firebase.app-check",
+      "expression": "0.0.1",
+      "define": "FIREBASE_SUPPORT_APPCHECK"
+    }
+  ],
+  "noEngineReferences": false
 }
