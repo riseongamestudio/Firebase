@@ -10,10 +10,10 @@
     "Editor"
   ],
   "defineConstraints": [
-    "ODIN_INSPECTOR_4",
-    "UNITY_INCLUDE_TESTS",
-    "UNITY_EDITOR"
-  ],
+  "ODIN_INSPECTOR_4_1",
+  "UNITY_INCLUDE_TESTS",
+  "UNITY_EDITOR"
+],
   "optionalUnityReferences": [
     "TestAssemblies"
   ],
