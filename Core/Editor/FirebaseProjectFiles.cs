@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using System.Xml;
 using System.Xml.Linq;
+using RiseOn.Core.Editor;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using UnityEditor;
@@ -155,36 +156,41 @@ namespace RiseOn.Firebase.Editor {
         /// <summary>
         /// What is wrong with the config file a build for <paramref name="target"/> ships: missing, more than one, unreadable, made for another app id than Player Settings builds, or naming another project than the other platform's file.
         /// </summary>
-        public static IEnumerable<(string Message, ProblemFix Fix, IReadOnlyList<string> Paths)> Problems(BuildTarget target) {
+        public static IEnumerable<(string Message, ProblemFix Fix, IReadOnlyList<string> Paths)> Problems(BuildTarget target, List<SettingsIssue> diagnostics = null) {
             var (file, other, platform) = target switch {
                 BuildTarget.Android => (Android, IOS, NamedBuildTarget.Android),
                 BuildTarget.iOS => (IOS, Android, NamedBuildTarget.iOS),
                 _ => throw new ArgumentOutOfRangeException(nameof(target))
             };
-            return Problems(file, other, PlayerSettings.GetApplicationIdentifier(platform), target is BuildTarget.iOS ? IOSFileName : AndroidFileName);
+            return Problems(file, other, PlayerSettings.GetApplicationIdentifier(platform), target is BuildTarget.iOS ? IOSFileName : AndroidFileName, diagnostics, target);
         }
 
-        internal static IEnumerable<(string Message, ProblemFix Fix, IReadOnlyList<string> Paths)> Problems(FirebaseConfigFile file, FirebaseConfigFile other, string applicationId, string name = "Firebase config") {
+        internal static IEnumerable<(string Message, ProblemFix Fix, IReadOnlyList<string> Paths)> Problems(FirebaseConfigFile file, FirebaseConfigFile other, string applicationId, string name = "Firebase config", List<SettingsIssue> diagnostics = null, BuildTarget target = BuildTarget.NoTarget) {
+            (string Message, ProblemFix Fix, IReadOnlyList<string> Paths) Report(string rule, string safeMessage, (string Message, ProblemFix Fix, IReadOnlyList<string> Paths) problem) {
+                diagnostics?.Add(new SettingsIssue(target, true, problem.Message).WithIdentity(rule, "config", safeMessage));
+                return problem;
+            }
+
             if (!file.Exists) {
-                yield return ($"No {name} under Assets. Download it from the Firebase console, Project settings > Your apps.", ProblemFix.Console, file.Paths);
+                yield return Report("config-missing", "Add the platform Firebase config file under Assets.", ($"No {name} under Assets. Download it from the Firebase console, Project settings > Your apps.", ProblemFix.Console, file.Paths));
                 yield break;
             }
 
             // The SDK picks among several by app id and path order, and the Android and iOS steps by different rules.
             if (file.Paths.Count > 1) {
-                yield return ($"{file.Paths.Count} {name} files under Assets ({string.Join(", ", file.Paths)}); keep one.", ProblemFix.Select, file.Paths);
+                yield return Report("config-duplicate", "Keep exactly one platform Firebase config file under Assets.", ($"{file.Paths.Count} {name} files under Assets ({string.Join(", ", file.Paths)}); keep one.", ProblemFix.Select, file.Paths));
                 yield break;
             }
 
             if (file.Error != null) {
-                yield return ($"{file.Path} could not be read ({file.Error}).", ProblemFix.Open, file.Paths);
+                yield return Report("config-unreadable", "The platform Firebase config file cannot be read. Review its format.", ($"{file.Path} could not be read ({file.Error}).", ProblemFix.Open, file.Paths));
                 yield break;
             }
 
             if (!Regex.IsMatch(file.ProjectId ?? "", @"\A[a-z][a-z0-9-]{4,28}[a-z0-9]\z"))
-                yield return ($"{file.Path} needs a valid Firebase project ID.", ProblemFix.Open, file.Paths);
-            if (!file.AppIds.Contains(applicationId)) yield return ($"{file.Path} is for {string.Join(", ", file.AppIds)}, but Player Settings build {applicationId}.", ProblemFix.PlayerSettings, file.Paths);
-            if (other.ProjectId != null && other.ProjectId != file.ProjectId) yield return ($"{file.Path} names project {file.ProjectId}, {other.Path} names {other.ProjectId}.", ProblemFix.Select, new[] { file.Path, other.Path });
+                yield return Report("project-invalid", "The platform Firebase config needs a valid project identifier.", ($"{file.Path} needs a valid Firebase project ID.", ProblemFix.Open, file.Paths));
+            if (!file.AppIds.Contains(applicationId)) yield return Report("application-mismatch", "The platform Firebase config does not match the Player Settings application identifier.", ($"{file.Path} is for {string.Join(", ", file.AppIds)}, but Player Settings build {applicationId}.", ProblemFix.PlayerSettings, file.Paths));
+            if (other.ProjectId != null && other.ProjectId != file.ProjectId) yield return Report("project-mismatch", "The Firebase config files name different projects.", ($"{file.Path} names project {file.ProjectId}, {other.Path} names {other.ProjectId}.", ProblemFix.Select, new[] { file.Path, other.Path }));
         }
 
         private static string[] Find(string fileName) {

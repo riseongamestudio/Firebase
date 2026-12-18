@@ -1,6 +1,6 @@
 # RiseOn Firebase
 
-Configure the pack at **Project Settings > RiseOn > Firebase**, and startup at **RiseOn > Bootstrapper**. Click **Create settings** to create an asset; opening the page only reads state.
+Configure the pack at **Project Settings > RiseOn > Firebase**, and startup at **RiseOn > Bootstrap**. Click **Create settings** to create an asset; opening the page only reads state.
 
 ## Contents
 
@@ -22,9 +22,9 @@ Configure the pack at **Project Settings > RiseOn > Firebase**, and startup at *
 | Unity | 6000.3 | Unity Hub | Editor and builds |
 | Odin Inspector | Compatible with Unity 6000.3 | Licensed Asset Store SDK | Settings; only Requirements reports missing Odin |
 | `com.google.firebase.app` | 13.17.0 | RiseOn registry through package.json | Native Firebase app |
-| `com.riseon.utils` | 6.1.3 | RiseOn registry through package.json | Editor controls and refactoring |
+| `com.riseon.core` | 7.0.0 | RiseOn registry through package.json | Editor controls and refactoring |
 | `com.cysharp.unitask` | 2.5.11 | OpenUPM through package.json | Runtime async APIs |
-| `com.riseon.bootstrapper` | 4.0.2 | RiseOn registry through package.json | Boot and recovery |
+| `com.riseon.bootstrap` | 5.0.0 | RiseOn registry through package.json | Boot and recovery |
 | `com.unity.nuget.newtonsoft-json` | 3.2.1 | Unity Package Manager | Structured JSON configuration, duplicate-key/type validation |
 
 ## Installation
@@ -38,7 +38,7 @@ Install Odin first, then add missing registries to `Packages/manifest.json`. Use
     {"name":"RiseOn","url":"https://upm.riseongamestudio.com","scopes":["com.riseon","com.google.firebase"]},
     {"name":"OpenUPM","url":"https://package.openupm.com","scopes":["com.cysharp","com.google","com.annulusgames"]}
   ],
-  "dependencies": {"com.riseon.firebase":"6.1.0"}
+  "dependencies": {"com.riseon.firebase":"8.0.6"}
 }
 ```
 <!-- /riseon:self-install -->
@@ -51,22 +51,22 @@ https://github.com/riseongamestudio/Firebase.git?path=/Core
 
 ## Overview
 
-Bootstrapper discovers `FirebaseInit.Boot`, enabled and blocking gameplay by default. Adapters declare `Requires(FirebaseInit.Boot)`; use native Firebase only when IsReady and not IsSimulated. Editor simulation Success tests Boot without contacting Firebase; Failure tests recovery; Native uses the real SDK and project configuration.
+Bootstrap discovers `FirebaseSdk.Boot`, enabled and blocking gameplay by default. Adapters declare `Requires(FirebaseSdk.Boot)`; use native Firebase only when IsReady and not IsSimulated. Editor simulation Success tests Boot without contacting Firebase; Failure tests recovery; Native uses the real SDK and project configuration.
 
 ## Quick start
 
 ```csharp
-using RiseOn.Bootstrapper;
+using RiseOn.Bootstrap;
 using RiseOn.Firebase;
 
-var result = await FirebaseInit.Boot.WhenReady();
-if (result.Outcome is BootOutcome.Succeeded && !FirebaseInit.IsSimulated) {
-    await FirebaseInit.WaitUntilCompleteAsync();
+var result = await FirebaseSdk.Boot.WhenReady();
+if (result.Outcome is BootOutcome.Succeeded && !FirebaseSdk.IsSimulated) {
+    await FirebaseSdk.WaitUntilCompleteAsync();
     // Use a Firebase module here.
 }
 ```
 
-On Failed, inspect Failure.Domain/Code/Phase/Exception. Bootstrapper offers Retry, with no Continue without a Firebase app. WaitUntilCompleteAsync before Boot throws InvalidOperationException; a failed attempt propagates FirebaseInitException rather than waiting indefinitely.
+On Failed, inspect Failure.Domain/Code/Phase/Exception. Bootstrap offers Retry, with no Continue without a Firebase app. WaitUntilCompleteAsync before Boot throws InvalidOperationException; a failed attempt propagates FirebaseInitException rather than waiting indefinitely.
 
 `WaitUntilReadyAsync(token)` exposes the current Boot attempt as a shared .NET Task for adapter startup. It propagates attempt failures; canceling one caller does not cancel Firebase or other callers. Call it only after Firebase Boot starts, and obtain a new task after Retry.
 
@@ -74,11 +74,11 @@ WaitUntilFirstAttemptFinishedAsync observes the first attempt after Boot starts;
 
 ## Other platforms
 
-Desktop/WebGL builds are not blocked by mobile configuration validation. On those Players, FirebaseInit.Boot returns NotApplicable with an Android/iOS support reason and exactly one Firebase error log. IsReady remains false and no native SDK is called. Disabling the step produces Bootstrapper Skipped with a reason; adapters must not treat it as native readiness.
+Desktop/WebGL builds are not blocked by mobile configuration validation. On those Players, FirebaseSdk.Boot returns NotApplicable with an Android/iOS support reason and exactly one Firebase error log. IsReady remains false and no native SDK is called. Disabling the step produces Bootstrap Skipped with a reason; adapters must not treat it as native readiness.
 
 ## Project settings
 
-Create settings saves `Assets/RiseOn/Firebase/Resources/RiseOnFirebaseSettings.asset`. Field edits save immediately with Undo; no pending Apply buffer or leave-page prompt exists. Configure startup opens Bootstrapper order, progress, and recovery.
+Create settings saves `Assets/RiseOn/Firebase/Resources/RiseOnFirebaseSettings.asset`. Field edits save immediately with Undo; no pending Apply buffer or leave-page prompt exists. Configure startup opens Bootstrap order, progress, and recovery.
 
 Download Android/iOS configuration from Firebase Console into Assets. App IDs must match Player Settings; mobile builds report missing/conflicting configuration. Keep project/app IDs as strings. Build, settings, and sender share validation; duplicate keys, missing identity, and wrongly typed plist values require re-downloading configuration. The [Google Cloud project ID](https://cloud.google.com/resource-manager/docs/creating-managing-projects) has 6-30 characters, starts with a lowercase letter, contains lowercase letters/digits/hyphens, and cannot end with a hyphen.
 
@@ -92,7 +92,7 @@ Enable App Check when needed, install `com.google.firebase.app-check` 13.17.0 fr
 
 Choose Access under **RiseOn > Firebase**; EditorUserSettings stores the selection per user.
 
-| Access | Notifications Cloud send/validate | Setup |
+| Access | Notification Cloud send/validate | Setup |
 |---|---|---|
 | Firebase CLI | Unsupported; Cloud links to the following alternatives | `npm install -g firebase-tools`, Sign in, Refresh; supported tools such as Remote Config use it |
 | Google Cloud CLI | Supported with the developer's Google account; no service-account key | Install [Google Cloud CLI](https://cloud.google.com/sdk/docs/install), select the mode, Sign in opens `gcloud auth application-default login`; complete login then Refresh |
@@ -106,12 +106,12 @@ Sending needs `cloudmessaging.messages.create`, for example **Firebase Cloud Mes
 
 | API | Contract |
 |---|---|
-| FirebaseInit.Boot | Await its outcome; adapters declare Requires |
-| FirebaseInit.IsReady | Check current-attempt readiness |
-| FirebaseInit.IsSimulated | Distinguish simulation from a native app |
-| FirebaseInit.IsSupported | Check Editor/Android/iOS before Firebase operations |
-| FirebaseInit.WaitUntilCompleteAsync | Await a started attempt, propagating failure |
-| FirebaseInit.WaitUntilReadyAsync | Await the current Boot attempt with a cancellable .NET Task |
+| FirebaseSdk.Boot | Await its outcome; adapters declare Requires |
+| FirebaseSdk.IsReady | Check current-attempt readiness |
+| FirebaseSdk.IsSimulated | Distinguish simulation from a native app |
+| FirebaseSdk.IsSupported | Check Editor/Android/iOS before Firebase operations |
+| FirebaseSdk.WaitUntilCompleteAsync | Await a started attempt, propagating failure |
+| FirebaseSdk.WaitUntilReadyAsync | Await the current Boot attempt with a cancellable .NET Task |
 
 ## Change log
 
@@ -119,9 +119,9 @@ Upgraders read [CHANGELOG.md](CHANGELOG.md) and the Unreleased migration notes.
 
 ## Boot profiles
 
-Configure enabled state, blocking/background execution, predecessors, weight, text, failure actions, and slow thresholds per profile in **Project Settings > RiseOn > Bootstrapper**. The pack declares only `CreateDefaults()` and required dependencies; business settings stay here.
+Configure enabled state, blocking/background execution, predecessors, weight, text, failure actions, and slow thresholds per profile in **Project Settings > RiseOn > Bootstrap**. The pack declares only `CreateDefaults()` and required dependencies; business settings stay here.
 
-Auto starts Boot once from the first scene (unassigned scenes use Default). For explicit start, disable Auto and call `BootSdk.Start(BootProfiles.Gameplay)` after applying profile keys. It returns immediately and returns the same BootRun for repeated calls with the same profile. Await `BootSdk.Completed` for blocking steps or the pack BootStep's `WhenReady()` for its outcome. Waiting before activation or on a disabled step fails explicitly; another profile after activation is rejected. Snapshot/Report includes background steps.
+Auto starts Boot once from the first scene (unassigned scenes use Default). For explicit start, disable Auto and call `BootstrapSdk.Start(BootProfiles.Gameplay)` after applying profile keys. It returns immediately and returns the same BootRun for repeated calls with the same profile. Await `BootstrapSdk.Completed` for blocking steps or the pack BootStep's `WhenReady()` for its outcome. Waiting before activation or on a disabled step fails explicitly; another profile after activation is rejected. Snapshot/Report includes background steps.
 
 ## License
 

@@ -2,7 +2,16 @@
 
 All significant changes to `com.riseon.firebase` follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [8.0.6] - 2026-12-19
+
+- Require Odin Inspector 4.1 and Core 8.0.14.
+
 ## [Unreleased]
+
+### Changed
+
+- Migration for `com.riseon.firebase@7.0.0`: the package ID remains `com.riseon.firebase`. Use namespace `RiseOn.Firebase` and `FirebaseSdk`. Update assembly references and singular RiseOn settings/resource paths together. No compatibility aliases are provided.
+
 
 ## [6.1.0] - 2026-12-12
 
@@ -64,7 +73,7 @@ All significant changes to `com.riseon.firebase` follow [Keep a Changelog](https
 
 ### Breaking API changes
 
-- Remote Config uses separate `com.riseon.remoteconfig` 5.0.0 and `RiseOn.RemoteConfig`. Core grants console-access integration to the new Editor assembly; `RiseOn.Firebase.RemoteConfig.Editor` is no longer granted access.
+- Remote Config uses separate `com.riseon.remoteconfig` 5.0.0 and `RiseOn.RemoteConfig`. Core grants console-access integration to the new Editor assembly; `RiseOn.RemoteConfig.Editor` is no longer granted access.
 - Follow RemoteConfig README for dependency, namespace, and serialized type-name migration. Firebase retains app startup, App Check, and shared console access.
 
 ## [3.0.3] - 2026-12-04

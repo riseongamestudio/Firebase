@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Threading;
 using System.Threading.Tasks;
-using RiseOn.Bootstrapper;
+using RiseOn.Bootstrap;
 using UnityEngine;
 
 namespace RiseOn.Firebase {
@@ -24,7 +24,7 @@ namespace RiseOn.Firebase {
                 context?.Begin(FirebaseBootStage.Initialize);
                 context?.Indeterminate();
 
-                var result = await FirebaseInit.StartAsync(token);
+                var result = await FirebaseSdk.StartAsync(token);
 
                 return result switch {
                     FirebaseInitUnsupported => BootResult.NotApplicable("Firebase supports Android and iOS only", postcondition: true),
