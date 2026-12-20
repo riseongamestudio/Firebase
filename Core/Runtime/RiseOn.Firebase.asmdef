@@ -1,25 +1,25 @@
 {
-  "name": "RiseOn.Firebase",
-  "rootNamespace": "RiseOn.Firebase",
-  "references": [
-    "UniTask",
-    "RiseOn.Bootstrap"
-  ],
-  "includePlatforms": [],
-  "excludePlatforms": [],
-  "allowUnsafeCode": false,
-  "overrideReferences": false,
-  "precompiledReferences": [],
-  "autoReferenced": true,
-  "defineConstraints": [
-  "ODIN_INSPECTOR_4_1"
-],
-  "versionDefines": [
-    {
-      "name": "com.google.firebase.app-check",
-      "expression": "0.0.1",
-      "define": "FIREBASE_SUPPORT_APPCHECK"
-    }
-  ],
-  "noEngineReferences": false
+    "name": "RiseOn.Firebase",
+    "rootNamespace": "RiseOn.Firebase",
+    "references": [
+        "UniTask",
+        "RiseOn.Bootstrap"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [
+        "ODIN_INSPECTOR_4_1"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.google.firebase.app-check",
+            "expression": "0.0.1",
+            "define": "FIREBASE_SUPPORT_APPCHECK"
+        }
+    ],
+    "noEngineReferences": false
 }

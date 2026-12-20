@@ -4,6 +4,28 @@ All significant changes to `com.riseon.firebase` follow [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [8.0.9] - 2026-12-19
+
+- Correct package metadata for the Core subpackage release.
+
+## [8.0.8] - 2026-12-19
+
+- Publish the corrected Odin 4.1 and Unity 6.7 dependency closure.
+
+## [8.0.2] - 2026-12-19
+
+- Republish the corrected Odin 4.1 and Unity 6.7 dependency closure.
+
+## [8.0.1] - 2026-12-19
+
+- Update the Unity 6.7 dependency closure to Core 8.0.19 and Bootstrap 6.0.11.
+- Keep the Odin Inspector requirement at `ODIN_INSPECTOR_4_1`.
+
+## [8.0.0] - 2026-12-18
+
+- Retarget Unity 6000.7.0f1 with RiseOn Core 8.0.0 and Bootstrap 6.0.2; no legacy Bootstrapper/Utils dependency remains.
+- Keep FirebaseSdk.Boot, retry, Editor simulation, App Check and native dependency checks unchanged.
+
 ## [7.0.0] - 2026-12-17
 
 ### Changed
