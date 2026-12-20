@@ -47,3 +47,13 @@ namespace RiseOn.Firebase.Editor {
         }
     }
 }
+namespace RiseOn.Firebase.Editor {
+    [InitializeOnLoad]
+    internal static class FirebaseAiRegistration {
+        static FirebaseAiRegistration() {
+            Revision.RegisterContext("firebase.authoring", FirebaseSetupBackend.AuthoringState);
+            ProviderRegistry.Register<EmptyActionInput>(new FirebaseSetupAction(FirebaseSetupAction.Create));
+            ProviderRegistry.Register<EmptyActionInput>(new FirebaseSetupAction(FirebaseSetupAction.Validate));
+        }
+    }
+}

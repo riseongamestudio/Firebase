@@ -2,7 +2,8 @@
   "name": "RiseOn.Firebase.Editor.Tests",
   "references": [
     "RiseOn.Core.Editor",
-    "RiseOn.Firebase.Editor"
+    "RiseOn.Firebase.Editor",
+    "RiseOn.Core.TestSupport"
   ],
   "includePlatforms": [
     "Editor"

@@ -38,7 +38,7 @@ Install Odin first, then add missing registries to `Packages/manifest.json`. Use
     {"name":"RiseOn","url":"https://upm.riseongamestudio.com","scopes":["com.riseon","com.google.firebase"]},
     {"name":"OpenUPM","url":"https://package.openupm.com","scopes":["com.cysharp","com.google","com.annulusgames"]}
   ],
-  "dependencies": {"com.riseon.firebase":"8.0.9"}
+  "dependencies": {"com.riseon.firebase":"8.0.10"}
 }
 ```
 <!-- /riseon:self-install -->
@@ -48,6 +48,15 @@ Local source: `"com.riseon.firebase":"file:D:/path/to/Firebase/Core"`. Git insta
 ```text
 https://github.com/riseongamestudio/Firebase.git?path=/Core
 ```
+
+## Headless Core actions
+
+The package registers offline typed actions for Firebase settings authoring. They inspect only project-owned settings, never read or print credentials, call Firebase networking, sign requests, provision services, or open native UI:
+
+- `firebase.settings.create` creates the Resources settings asset when absent and refuses occupied paths.
+- `firebase.settings.validate` validates settings location and optional App Check package support without reading project credentials or config files.
+
+Firebase project config, credentials and provisioning remain explicit consumer/release workflows.
 
 ## Overview
 
