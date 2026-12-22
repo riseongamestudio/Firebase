@@ -17,37 +17,39 @@ Configure the pack at **Project Settings > RiseOn > Firebase**, and startup at *
 
 ## Requirements
 
-| Dependency | Minimum version | Installation | Purpose |
-|---|---|---|---|
-| Unity | 6000.7.0f1 | Unity Hub | Editor and builds |
-| Odin Inspector | 4.1 | Licensed Asset Store SDK | Settings; only Requirements reports missing Odin |
-| `com.google.firebase.app` | 13.17.0 | RiseOn registry through package.json | Native Firebase app |
-| `com.riseon.core` | 8.0.19 | RiseOn registry through package.json | Editor controls and refactoring |
-| `com.cysharp.unitask` | 2.5.11 | OpenUPM through package.json | Runtime async APIs |
-| `com.riseon.bootstrap` | 6.0.11 | RiseOn registry through package.json | Boot and recovery |
-| `com.unity.nuget.newtonsoft-json` | 3.2.1 | Unity Package Manager | Structured JSON configuration, duplicate-key/type validation |
+| Dependency | Installation | Purpose |
+|---|---|---|
+| Unity 6000.7.0f1 or newer | Unity Hub | Editor and builds |
+| [Odin Inspector](https://odininspector.com) 4.1 | By hand from the Asset Store, before this package | Settings page |
+| `com.google.firebase.app` | Automatic, RiseOn registry | Native Firebase app |
+| `com.riseon.core` | Automatic, RiseOn registry | Editor controls and refactoring |
+| `com.cysharp.unitask` | Automatic, OpenUPM registry | Async API |
+| `com.riseon.bootstrap` | Automatic, RiseOn registry | Boot steps and startup order |
+| `com.unity.nuget.newtonsoft-json` | Automatic, Unity registry | Reads configuration files |
 
 ## Installation
 
-Install Odin first, then add missing registries to `Packages/manifest.json`. Use broad scopes; the more specific `com.google.firebase` scope takes precedence over `com.google`.
+Install Odin Inspector first. Then add this to `Packages/manifest.json`. Keep the registries and packages the project already has.
 
 <!-- riseon:self-install -->
 ```json
 {
   "scopedRegistries": [
-    {"name":"RiseOn","url":"https://upm.riseongamestudio.com","scopes":["com.riseon","com.google.firebase"]},
-    {"name":"OpenUPM","url":"https://package.openupm.com","scopes":["com.cysharp","com.google","com.annulusgames"]}
+    { "name": "RiseOn", "url": "https://upm.riseongamestudio.com", "scopes": ["com.riseon", "com.google.firebase"] },
+    { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.google", "com.cysharp", "com.annulusgames"] }
   ],
-  "dependencies": {"com.riseon.firebase":"8.0.10"}
+  "dependencies": {
+    "com.riseon.firebase": "8.0.10"
+  }
 }
 ```
 <!-- /riseon:self-install -->
 
-Local source: `"com.riseon.firebase":"file:D:/path/to/Firebase/Core"`. Git installation still needs dependency registries:
+Git: in Package Manager, choose **Add package from git URL** and enter `https://github.com/riseongamestudio/Firebase.git?path=/Core`. Keep the registries above: the dependencies come from them.
 
-```text
-https://github.com/riseongamestudio/Firebase.git?path=/Core
-```
+Local: set the dependency to a `file:` path, `"com.riseon.firebase": "file:D:/path/to/Firebase/Core"`. Keep the registries above: the dependencies come from them.
+
+The `com.google.firebase` scope on RiseOn wins over `com.google` on OpenUPM, because Unity uses the longest matching scope.
 
 ## Headless Core actions
 
@@ -94,7 +96,7 @@ Use Native for real Editor service tests; Success/Failure create no native app. 
 
 ## App Check
 
-Enable App Check when needed, install `com.google.firebase.app-check` 13.17.0 from RiseOn, and register the app in Firebase Console. Use App Attest or DeviceCheck on iOS; the SDK uses DeviceCheck before iOS 14 for App Attest. Debug in Dev Builds enables the debug provider for Development Builds; Editor Native uses that provider and a separate token in UserSettings. Enforce in Console only after token-providing builds reach players. Keep tokens and service-account keys outside repositories and build assets.
+Enable App Check when needed, install `com.google.firebase.app-check` from RiseOn, and register the app in Firebase Console. Use App Attest or DeviceCheck on iOS; the SDK uses DeviceCheck before iOS 14 for App Attest. Debug in Dev Builds enables the debug provider for Development Builds; Editor Native uses that provider and a separate token in UserSettings. Enforce in Console only after token-providing builds reach players. Keep tokens and service-account keys outside repositories and build assets.
 
 ## Console access
 
