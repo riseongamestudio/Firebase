@@ -3,6 +3,7 @@ using System.Collections;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
 using NUnit.Framework;
 using RiseOn.Bootstrap;
 using UnityEngine.TestTools;
@@ -50,7 +51,6 @@ namespace RiseOn.Firebase.Tests {
 
         [Test] public void BeforeBootFailsWithoutStarting() {
             Assert.Throws<InvalidOperationException>(() => FirebaseSdk.WaitUntilCompleteAsync());
-            Assert.Throws<InvalidOperationException>(() => FirebaseSdk.WaitUntilReadyAsync());
             Assert.That(FirebaseSdk.IsReady, Is.False);
         }
         [Test] public async Task SuccessComesFromSimulationAndBlocksByDefault() {
@@ -61,20 +61,20 @@ namespace RiseOn.Firebase.Tests {
             Assert.That(result.Source, Is.EqualTo("Editor simulation"));
             Assert.That(FirebaseSdk.IsReady, Is.True);
             await FirebaseSdk.WaitUntilCompleteAsync();
-            await Task.WhenAll(FirebaseSdk.WaitUntilReadyAsync(), FirebaseSdk.WaitUntilReadyAsync());
+            await Task.WhenAll(FirebaseSdk.WaitUntilCompleteAsync().AsTask(), FirebaseSdk.WaitUntilCompleteAsync().AsTask());
             using var canceled = new CancellationTokenSource();
             canceled.Cancel();
             Exception error = null;
-            try { await FirebaseSdk.WaitUntilReadyAsync(canceled.Token); }
+            try { await FirebaseSdk.WaitUntilCompleteAsync().AttachExternalCancellation(canceled.Token); }
             catch (Exception caught) { error = caught; }
             Assert.That(error, Is.InstanceOf<OperationCanceledException>());
-            await FirebaseSdk.WaitUntilReadyAsync();
+            await FirebaseSdk.WaitUntilCompleteAsync();
         }
-        [Test] public async Task ReadinessTaskFailsWithTheInitializationAttempt() {
+        [Test] public async Task ReadinessWaitFailsWithTheInitializationAttempt() {
             FirebaseSettings.Current.editorStartup = EditorStartup.Failure;
             var failed = await FirebaseSdk.Boot.ExecuteAsync(null, default);
             Assert.That(failed.Outcome, Is.EqualTo(BootOutcome.Failed));
-            var error = await ThrowsExactlyAsync<FirebaseInitException>(async () => await FirebaseSdk.WaitUntilReadyAsync());
+            var error = await ThrowsExactlyAsync<FirebaseInitException>(async () => await FirebaseSdk.WaitUntilCompleteAsync());
             Assert.That(error.Message, Does.Contain("Editor simulation failure"));
         }
         [Test] public async Task FailurePreservesExceptionAndRetryUsesNewAttempt() {
@@ -86,7 +86,7 @@ namespace RiseOn.Firebase.Tests {
             FirebaseSettings.Current.editorStartup = EditorStartup.Success;
             var retry = await FirebaseSdk.Boot.RecoverAsync(BootAction.Retry, null, default);
             Assert.That(retry.Outcome, Is.EqualTo(BootOutcome.Succeeded));
-            await FirebaseSdk.WaitUntilReadyAsync();
+            await FirebaseSdk.WaitUntilCompleteAsync();
         }
         [Test] public async Task FirstAttemptMilestoneCompletesOnFailureWithoutNativeReadiness() {
             FirebaseSettings.Current.editorStartup = EditorStartup.Failure;

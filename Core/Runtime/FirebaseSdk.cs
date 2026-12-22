@@ -55,11 +55,6 @@ namespace RiseOn.Firebase {
             return firstAttemptFinished.Task;
         }
 
-        /// <summary>Waits for the current Firebase Boot attempt without canceling other callers.</summary>
-        public static Task WaitUntilReadyAsync(CancellationToken token = default) {
-            return WaitUntilCompleteAsync().AttachExternalCancellation(token).AsTask();
-        }
-
         internal static async UniTask<FirebaseInitResult> StartAsync(CancellationToken token) {
             token.ThrowIfCancellationRequested();
             started = true;

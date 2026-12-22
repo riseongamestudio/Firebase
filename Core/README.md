@@ -70,14 +70,13 @@ using RiseOn.Firebase;
 
 var result = await FirebaseSdk.Boot.WhenReady();
 if (result.Outcome is BootOutcome.Succeeded && !FirebaseSdk.IsSimulated) {
-    await FirebaseSdk.WaitUntilCompleteAsync();
     // Use a Firebase module here.
 }
 ```
 
 On Failed, inspect Failure.Domain/Code/Phase/Exception. Bootstrap offers Retry, with no Continue without a Firebase app. WaitUntilCompleteAsync before Boot throws InvalidOperationException; a failed attempt propagates FirebaseInitException rather than waiting indefinitely.
 
-`WaitUntilReadyAsync(token)` exposes the current Boot attempt as a shared .NET Task for adapter startup. It propagates attempt failures; canceling one caller does not cancel Firebase or other callers. Call it only after Firebase Boot starts, and obtain a new task after Retry.
+`Boot.WhenReady(token)` returns the outcome of the Boot attempt and `IsReady` says whether it succeeded; canceling one caller does not cancel Firebase or other callers.
 
 WaitUntilFirstAttemptFinishedAsync observes the first attempt after Boot starts; it does not prove readiness or open a prerequisite. Obtain a new `Boot.WhenReady()` after Retry.
 
@@ -120,7 +119,6 @@ Sending needs `cloudmessaging.messages.create`, for example **Firebase Cloud Mes
 | FirebaseSdk.IsSimulated | Distinguish simulation from a native app |
 | FirebaseSdk.IsSupported | Check Editor/Android/iOS before Firebase operations |
 | FirebaseSdk.WaitUntilCompleteAsync | Await a started attempt, propagating failure |
-| FirebaseSdk.WaitUntilReadyAsync | Await the current Boot attempt with a cancellable .NET Task |
 
 ## Change log
 

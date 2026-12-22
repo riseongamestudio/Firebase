@@ -5,6 +5,7 @@ All significant changes to `com.riseon.firebase` follow [Keep a Changelog](https
 ## [Unreleased]
 
 - **Breaking:** needs RiseOn.Bootstrap 7, whose boot steps return `UniTask`.
+- **Breaking:** `FirebaseSdk.WaitUntilReadyAsync(token)` is removed: `await FirebaseSdk.Boot.WhenReady(token)` and check `FirebaseSdk.IsReady`.
 - Name the FirebaseSdk source file after its type and retain its Unity GUID.
 - The link to Bootstrap is the shared one, in the same place on every settings page.
 
