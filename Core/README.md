@@ -130,7 +130,7 @@ Upgraders read [CHANGELOG.md](CHANGELOG.md) and the Unreleased migration notes.
 
 Configure enabled state, blocking/background execution, predecessors, weight, text, failure actions, and slow thresholds per profile in **Project Settings > RiseOn > Bootstrap**. The pack declares only `CreateDefaults()` and required dependencies; business settings stay here.
 
-Auto starts Boot once from the first scene (unassigned scenes use Default). For explicit start, disable Auto and call `BootstrapSdk.Start(BootProfiles.Gameplay)` after applying profile keys. It returns immediately and returns the same BootRun for repeated calls with the same profile. Await `BootstrapSdk.Completed` for blocking steps or the pack BootStep's `WhenReady()` for its outcome. Waiting before activation or on a disabled step fails explicitly; another profile after activation is rejected. Snapshot/Report includes background steps.
+Auto starts Boot once from the first scene (unassigned scenes use Default). For explicit start, disable Auto and call `BootstrapSdk.Start(BootProfiles.Gameplay)` after applying profile keys. It returns immediately and returns the same BootRun for repeated calls with the same profile. Await `BootstrapSdk.WhenReady()` for blocking steps or the pack BootStep's `WhenReady()` for its outcome. Waiting before activation or on a disabled step fails explicitly; another profile after activation is rejected. Snapshot/Report includes background steps.
 
 ## License
 
