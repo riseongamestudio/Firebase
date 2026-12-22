@@ -4,6 +4,8 @@ All significant changes to `com.riseon.firebase` follow [Keep a Changelog](https
 
 ## [Unreleased]
 
+- Name the FirebaseSdk source file after its type and retain its Unity GUID.
+
 ## [8.0.10] - 2026-12-20
 
 - Add offline typed Core actions for Firebase settings creation and validation without credentials, networking, signing, provisioning or native UI.\n- Pin RiseOn Core 8.0.21 for the current Unity 6.7 package graph.
