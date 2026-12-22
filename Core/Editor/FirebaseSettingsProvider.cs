@@ -73,12 +73,7 @@ namespace RiseOn.Firebase.Editor {
                 && HelpBoxUtility.Draw("Play mode needs an App Check debug token when Firebase enforces App Check.", MessageType.Warning, new GUIContent("Edit"))) focusEditorToken = true;
 #endif
 
-            using (var section = Section.Foldout("RiseOn.Firebase.Boot", "Bootstrap", "Configure startup order, progress and recovery in Bootstrap.", open: false)) {
-                if (section.Open) {
-                    EditorGUILayout.HelpBox("Firebase starts through Bootstrap and blocks gameplay by default. Configure its order, progress and recovery there.", MessageType.Info);
-                    if (GUILayout.Button("Open Bootstrap")) { SettingsService.OpenProjectSettings("Project/RiseOn/Bootstrap"); GUIUtility.ExitGUI(); }
-                }
-            }
+            RiseOn.Bootstrap.Editor.BootSettingsNavigation.DrawLink(FirebaseSdk.Boot);
             using (new Section("Config files", "google-services.json and GoogleService-Info.plist, from the Firebase console > Project settings.")) {
                 DrawConfigFile(PlatformMarks.Android, FirebaseProjectFiles.Android, FirebaseProjectFiles.AndroidFileName);
                 DrawConfigFile(PlatformMarks.IOS, FirebaseProjectFiles.IOS, FirebaseProjectFiles.IOSFileName);

@@ -5,6 +5,7 @@ All significant changes to `com.riseon.firebase` follow [Keep a Changelog](https
 ## [Unreleased]
 
 - Name the FirebaseSdk source file after its type and retain its Unity GUID.
+- The link to Bootstrap is the shared one, in the same place on every settings page.
 
 ## [8.0.10] - 2026-12-20
 
