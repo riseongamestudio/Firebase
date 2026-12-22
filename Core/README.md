@@ -69,10 +69,15 @@ Bootstrap discovers `FirebaseSdk.Boot`, enabled and blocking gameplay by default
 ```csharp
 using RiseOn.Bootstrap;
 using RiseOn.Firebase;
+using UnityEngine;
 
-var result = await FirebaseSdk.Boot.WhenReady();
-if (result.Outcome is BootOutcome.Succeeded && !FirebaseSdk.IsSimulated) {
-    // Use a Firebase module here.
+public sealed class FirebaseUser : MonoBehaviour {
+    private async void Start() {
+        var result = await FirebaseSdk.Boot.WhenReady();
+        if (result.Outcome is BootOutcome.Succeeded && !FirebaseSdk.IsSimulated) {
+            // Use a Firebase module here.
+        }
+    }
 }
 ```
 
