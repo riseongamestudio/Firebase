@@ -2,7 +2,7 @@
 
 All significant changes to `com.riseon.firebase` follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [9.0.0] - 2026-12-23
 
 - **Breaking:** needs RiseOn.Bootstrap 7, whose boot steps return `UniTask`.
 - **Breaking:** `FirebaseSdk.WaitUntilReadyAsync(token)` is removed: `await FirebaseSdk.Boot.WhenReady(token)` and check `FirebaseSdk.IsReady`.
