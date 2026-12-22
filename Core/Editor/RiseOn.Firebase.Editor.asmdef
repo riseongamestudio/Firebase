@@ -2,6 +2,7 @@
     "name": "RiseOn.Firebase.Editor",
     "rootNamespace": "RiseOn.Firebase.Editor",
     "references": [
+        "RiseOn.Bootstrap.Editor",
         "RiseOn.Firebase",
         "UniTask",
         "RiseOn.Core.Editor",
