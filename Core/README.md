@@ -74,11 +74,11 @@ if (result.Outcome is BootOutcome.Succeeded && !FirebaseSdk.IsSimulated) {
 }
 ```
 
-On Failed, inspect Failure.Domain/Code/Phase/Exception. Bootstrap offers Retry, with no Continue without a Firebase app. WaitUntilCompleteAsync before Boot throws InvalidOperationException; a failed attempt propagates FirebaseInitException rather than waiting indefinitely.
+On Failed, inspect Failure.Domain/Code/Phase/Exception. Bootstrap offers Retry, with no Continue without a Firebase app.
 
 `Boot.WhenReady(token)` returns the outcome of the Boot attempt and `IsReady` says whether it succeeded; canceling one caller does not cancel Firebase or other callers.
 
-WaitUntilFirstAttemptFinishedAsync observes the first attempt after Boot starts; it does not prove readiness or open a prerequisite. Obtain a new `Boot.WhenReady()` after Retry.
+Obtain a new `Boot.WhenReady()` after Retry.
 
 ## Other platforms
 
@@ -118,7 +118,6 @@ Sending needs `cloudmessaging.messages.create`, for example **Firebase Cloud Mes
 | FirebaseSdk.IsReady | Check current-attempt readiness |
 | FirebaseSdk.IsSimulated | Distinguish simulation from a native app |
 | FirebaseSdk.IsSupported | Check Editor/Android/iOS before Firebase operations |
-| FirebaseSdk.WaitUntilCompleteAsync | Await a started attempt, propagating failure |
 
 ## Change log
 
