@@ -15,28 +15,23 @@ namespace RiseOn.Firebase.Tests {
         [TearDown] public void Cleanup() { FirebaseSettings.Current.editorStartup = previous; FirebaseSdk.ResetStatics(); }
         [TestCase(false)]
         [TestCase(true)]
-        public async System.Threading.Tasks.Task FailureKeepsDefaultPlayerTextAndSdkDiagnostics(bool caughtException) {
+        public async System.Threading.Tasks.Task FailureKeepsSdkDiagnostics(bool caughtException) {
             var step = FirebaseSdk.Boot;
-            var boot = step.CreateDefaults();
             RiseOn.Bootstrap.BootContext context = null;
             if (caughtException) {
                 // A context without a session makes Begin throw before the SDK runs.
-                context = (RiseOn.Bootstrap.BootContext)Activator.CreateInstance(typeof(RiseOn.Bootstrap.BootContext), System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic, null, new object[] { null, null }, null);
+                context = (RiseOn.Bootstrap.BootContext)Activator.CreateInstance(typeof(RiseOn.Bootstrap.BootContext), System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic, null, new object[] { null, null, System.Threading.CancellationToken.None }, null);
             } else {
                 FirebaseSettings.Current.editorStartup = EditorStartup.Failure;
             }
             var result = await step.ExecuteAsync(context, default);
             Assert.That(result.Outcome, Is.EqualTo(RiseOn.Bootstrap.BootOutcome.Failed));
-            Assert.That(result.Failure.Title, Is.EqualTo(boot.FailureTitle));
-            Assert.That(result.Failure.Message, Is.EqualTo(boot.FailureMessage));
+            Assert.That(result.Failure.CanRetry, Is.True);
             Assert.That(result.Failure.Domain, Is.EqualTo("RiseOn.Firebase"));
             Assert.That(result.Failure.Phase, Is.EqualTo("Initialize"));
             Assert.That(result.Failure.Code, Is.EqualTo(caughtException ? nameof(NullReferenceException) : "FirebaseInitException"));
             Assert.That(result.Failure.Exception, Is.Not.Null);
-            Assert.That(result.Failure.Exception.Message, Is.Not.EqualTo(boot.FailureMessage));
-            Assert.That(result.Failure.Actions, Is.EqualTo(new[] { RiseOn.Bootstrap.BootAction.Retry }));
-
-
+            Assert.That(result.Failure.Message, Is.EqualTo(result.Failure.Exception.Message));
         }
 
         [Test] public void BeforeBootNothingIsReady() { Assert.That(FirebaseSdk.IsReady, Is.False); }
@@ -62,7 +57,7 @@ namespace RiseOn.Firebase.Tests {
             Assert.That(failed.Failure.Exception, Is.Not.Null);
             Assert.That(FirebaseSdk.IsReady, Is.False);
             FirebaseSettings.Current.editorStartup = EditorStartup.Success;
-            var retry = await FirebaseSdk.Boot.RecoverAsync(BootAction.Retry, null, default);
+            var retry = await FirebaseSdk.Boot.ExecuteAsync(null, default);
             Assert.That(retry.Outcome, Is.EqualTo(BootOutcome.Succeeded));
             Assert.That(FirebaseSdk.IsReady, Is.True);
         }

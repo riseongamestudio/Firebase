@@ -25,7 +25,7 @@ namespace RiseOn.Firebase.Tests {
             Assert.That(failed.Failure.Exception, Is.Not.Null);
             Assert.That(FirebaseSdk.IsReady, Is.False);
             FirebaseSettings.Current.editorStartup = EditorStartup.Success;
-            var retry = await FirebaseSdk.Boot.RecoverAsync(BootAction.Retry, null, default);
+            var retry = await FirebaseSdk.Boot.ExecuteAsync(null, default);
             Assert.That(retry.Outcome, Is.EqualTo(BootOutcome.Succeeded));
         }
         [Test] public async Task CanceledAttemptDoesNotInitialize() {

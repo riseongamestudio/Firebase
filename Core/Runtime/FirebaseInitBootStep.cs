@@ -9,7 +9,7 @@ namespace RiseOn.Firebase {
 
     internal sealed class FirebaseInitBootStep : BootStep {
         public override BootStepSettings CreateDefaults() {
-            var result = new BootStepSettings { FailureTitle = "Connection unavailable", FailureMessage = "We could not connect to the game services. Please check your connection and try again." };
+            var result = new BootStepSettings { Options = new BootFailureOptions() };
             result.Stages.Add(new("Initialize", "Connecting services"));
 
             return result;
@@ -35,13 +35,8 @@ namespace RiseOn.Firebase {
             } catch (OperationCanceledException) { return BootResult.Canceled("Firebase startup canceled"); }
             catch (Exception error) { return Failure(error); }
         }
-        public override async UniTask<BootResult> RecoverAsync(BootAction action, BootContext context, CancellationToken token) {
-            if (action is not BootAction.Retry) throw new InvalidOperationException("This step only supports Retry.");
-            return await ExecuteAsync(context, token);
-        }
-        private BootResult Failure(Exception error) {
-            return BootResult.Failed(new BootFailure("RiseOn.Firebase", error.GetType().Name, "Initialize", CreateDefaults().FailureTitle, CreateDefaults().FailureMessage,
-                new[] { BootAction.Retry }, exception: error));
+        private static BootResult Failure(Exception error) {
+            return BootResult.Failed(new BootFailure("RiseOn.Firebase", error.GetType().Name, "Initialize", "Firebase could not start", string.IsNullOrWhiteSpace(error.Message) ? error.GetType().Name : error.Message, exception: error));
         }
     }
 }

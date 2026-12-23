@@ -39,7 +39,7 @@ Install Odin Inspector first. Then add this to `Packages/manifest.json`. Keep th
     { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.google", "com.cysharp", "com.annulusgames"] }
   ],
   "dependencies": {
-    "com.riseon.firebase": "9.0.0"
+    "com.riseon.firebase": "10.0.0"
   }
 }
 ```
@@ -81,11 +81,11 @@ public sealed class FirebaseUser : MonoBehaviour {
 }
 ```
 
-On Failed, inspect Failure.Domain/Code/Phase/Exception. Bootstrap offers Retry, with no Continue without a Firebase app.
+On Failed, inspect Failure.Domain/Code/Phase/Exception. **On failure** in the Firebase step on the Bootstrap page decides what follows; by default the game continues, and steps that require Firebase are skipped.
 
 `Boot.WhenReady(token)` returns the outcome of the Boot attempt and `IsReady` says whether it succeeded; canceling one caller does not cancel Firebase or other callers.
 
-Obtain a new `Boot.WhenReady()` after Retry.
+Obtain a new `Boot.WhenReady()` after another attempt.
 
 ## Other platforms
 
