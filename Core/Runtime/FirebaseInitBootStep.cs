@@ -9,7 +9,7 @@ namespace RiseOn.Firebase {
 
     internal sealed class FirebaseInitBootStep : BootStep {
         public override BootStepSettings CreateDefaults() {
-            var result = new BootStepSettings { Options = new BootFailureOptions() };
+            var result = new BootStepSettings { Options = new BootFailureOptions { Title = "Can't connect to the game's services", Message = "Check your internet connection and try again, or play without them.", ContinueFromAttempt = 1 } };
             result.Stages.Add(new("Initialize", "Connecting services"));
 
             return result;
