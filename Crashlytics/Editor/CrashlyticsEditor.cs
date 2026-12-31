@@ -63,11 +63,20 @@ namespace RiseOn.Firebase.Crashlytics.Editor {
                 lastUpload = CrashlyticsUploadState.instance.Status,
                 collection = "Follows Consent; first-launch collection is off until the player answers. Later launches keep the remembered choice.",
                 iosSymbols = "Uploaded by Google in Xcode",
-                adInformationAttached = AdsInstalled,
+                adInformationAttached = AdsSupported,
                 consoleUrl = ConsoleUrl
             }) };
         }
-        private static bool AdsInstalled => UnityEditor.PackageManager.PackageInfo.GetAllRegisteredPackages().Any(package => package.name == "com.riseon.ads");
+        private static bool AdsSupported {
+            get {
+#if FIREBASE_CRASHLYTICS_SUPPORT_ADS
+                return true;
+#endif
+#pragma warning disable CS0162
+                return false;
+#pragma warning restore CS0162
+            }
+        }
         private static void OpenUploadLog() {
             UnityEditorInternal.InternalEditorUtility.OpenFileAtLineExternal(CrashlyticsUploadState.instance.Status.LogPath, 1);
         }
@@ -97,7 +106,7 @@ namespace RiseOn.Firebase.Crashlytics.Editor {
             using (new Section("Crash reports", "Crash handlers start after Firebase, without waiting for the consent form.")) {
                 fatal = Toggle("Count uncaught C# exceptions as crashes", "Google recommends it. Turn off for a game with many harmless exceptions. Changes crash-free users and velocity alerts; caught exceptions remain nonfatal.", !settings || settings.uncaughtExceptionsFatal);
                 EditorGUILayout.LabelField("Collection follows Consent. Off until the first answer; later launches keep the remembered choice.", EditorStyles.wordWrappedLabel);
-                if (AdsInstalled) EditorGUILayout.LabelField("Loaded ad information is attached.", EditorStyles.wordWrappedLabel);
+                if (AdsSupported) EditorGUILayout.LabelField("Loaded ad information is attached.", EditorStyles.wordWrappedLabel);
             }
             using (new Section("Symbols", "Google's plugin uploads iOS symbols in Xcode.")) {
                 upload = Toggle("Upload Android symbols", "Turn off when the build machine is offline or your pipeline uploads them.", !settings || settings.uploadAndroidSymbols);

@@ -16,6 +16,15 @@ namespace RiseOn.Firebase.Crashlytics.Tests.EditMode {
         }
         [TestCase("Upload incomplete: Could not resolve https://example.invalid/private", "Could not reach Google. Check the connection.")]
         [TestCase("Upload incomplete: Symbol upload exited 17: java C:/private/path", "Symbol upload failed (exit 17).")]
+        [TestCase("Upload incomplete: Symbol upload exited -1: java.net.ConnectException: Connection refused", "Could not reach Google. Check the connection.")]
+        [TestCase("Upload incomplete: Symbol upload exited -1: HTTP 403; connection closed; network logger; offline retry", "Symbol upload failed (exit -1).")]
+        [TestCase("Upload incomplete: Symbol generation exited 1: java.lang.IllegalStateException: connection", "Symbol generation failed (exit 1).")]
+        [TestCase("Upload incomplete: Symbol upload exited -1: HTTP 400: invalid app id", "Symbol upload failed (exit -1).")]
+        [TestCase("Upload incomplete: java.net.UnknownHostException: host", "Could not reach Google. Check the connection.")]
+        [TestCase("Upload incomplete: java.net.NoRouteToHostException", "Could not reach Google. Check the connection.")]
+        [TestCase("Upload incomplete: java.net.SocketTimeoutException", "Could not reach Google. Check the connection.")]
+        [TestCase("Upload incomplete: javax.net.ssl.SSLHandshakeException", "Could not reach Google. Check the connection.")]
+        [TestCase("Upload incomplete: No cached version available for offline mode", "Could not reach Google. Check the connection.")]
         public void ShortFailureReasonKeepsPathsAndCommandsInTheLog(string receipt, string expected) {
             Assert.That(CrashlyticsUploadState.FailureReason(receipt), Is.EqualTo(expected));
         }

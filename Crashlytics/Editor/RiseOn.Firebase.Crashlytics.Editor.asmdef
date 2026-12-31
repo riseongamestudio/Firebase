@@ -20,6 +20,12 @@
   "defineConstraints": [
     "ODIN_INSPECTOR_4_1"
   ],
-  "versionDefines": [],
+  "versionDefines": [
+    {
+      "name": "com.riseon.ads",
+      "expression": "14.0.0",
+      "define": "FIREBASE_CRASHLYTICS_SUPPORT_ADS"
+    }
+  ],
   "noEngineReferences": false
 }

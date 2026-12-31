@@ -92,10 +92,10 @@ namespace RiseOn.Firebase.Crashlytics.Editor {
         }
         internal static string FailureReason(string raw) {
             if (string.IsNullOrEmpty(raw)) return "The upload could not finish. Open the log for details.";
-            if (Regex.IsMatch(raw, "offline|UnknownHost|resolve host|network|Could not resolve|connection|timed out", RegexOptions.IgnoreCase))
+            if (Regex.IsMatch(raw, @"UnknownHostException|ConnectException|NoRouteToHostException|SocketTimeoutException|SSLHandshakeException|SSL handshake|Could not resolve|offline mode", RegexOptions.IgnoreCase))
                 return "Could not reach Google. Check the connection.";
             if (raw.Contains("No Unity native symbols")) return "Native symbols are missing. Build again.";
-            var match = Regex.Match(raw, @"Symbol (upload|generation) exited (\d+)");
+            var match = Regex.Match(raw, @"Symbol (upload|generation) exited (-?\d+)");
             if (match.Success) return "Symbol " + match.Groups[1].Value + " failed (exit " + match.Groups[2].Value + ").";
             return "The upload could not finish. Open the log for details.";
         }

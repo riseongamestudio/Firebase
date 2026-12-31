@@ -32,6 +32,8 @@ def riseonUpload = tasks.register('riseonUploadCrashlyticsSymbols') {
             }
             def jar = configurations.riseonCrashlyticsBuildtools.singleFile
             def cache = rootProject.file('.riseon-crashlytics-symbols')
+            // Failed uploads leave .sym files behind; the uploader sends every cached file.
+            project.delete(cache)
             def common = ['-jar', jar.absolutePath, '-symbolGenerator', 'breakpad', '-symbolFileCacheDir', cache.absolutePath, '-verbose']
             def generate = providers.exec {
                 executable javaCommand
