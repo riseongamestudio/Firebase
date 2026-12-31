@@ -3,7 +3,8 @@
   "rootNamespace": "RiseOn.Firebase.Crashlytics.Ads",
   "references": [
     "RiseOn.Firebase.Crashlytics",
-    "RiseOn.Ads"
+    "RiseOn.Ads",
+    "RiseOn.Bootstrap"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],
@@ -18,7 +19,7 @@
   "versionDefines": [
     {
       "name": "com.riseon.ads",
-      "expression": "13.0.0",
+      "expression": "14.0.0",
       "define": "FIREBASE_CRASHLYTICS_SUPPORT_ADS"
     }
   ],

@@ -25,7 +25,7 @@ namespace RiseOn.Firebase.Crashlytics.Editor.Android {
             if (SessionState.GetBool(RestoreKey, false)) ScheduleRestore();
         }
         public void OnPreprocessBuild(BuildReport report) {
-            if (report.summary.platform is not BuildTarget.Android || (report.summary.options & BuildOptions.Development) != 0 || !CrashlyticsSettings.Current.uploadSymbols) return;
+            if (report.summary.platform is not BuildTarget.Android || (report.summary.options & BuildOptions.Development) != 0 || !CrashlyticsSettings.Current.uploadAndroidSymbols) return;
             SessionState.SetInt(LevelKey, (int)UserBuildSettings.DebugSymbols.level);
             SessionState.SetInt(FormatKey, (int)UserBuildSettings.DebugSymbols.format);
             SessionState.SetBool(RestoreKey, true);
@@ -66,7 +66,7 @@ namespace RiseOn.Firebase.Crashlytics.Editor.Android {
             var package = PlayerSettings.GetApplicationIdentifier(NamedBuildTarget.Android);
             var app = (string)((JArray)json["client"]).Single(client => (string)client["client_info"]?["android_client_info"]?["package_name"] == package)["client_info"]?["mobilesdk_app_id"];
             if (!Regex.IsMatch(app ?? "", @"\A1:\d+:android:[a-fA-F0-9]+\z")) throw new BuildFailedException("Crashlytics needs a valid Android mobilesdk_app_id in google-services.json for this application identifier.");
-            var upload = CrashlyticsSettings.Current.uploadSymbols && CrashlyticsBuildCheck.ReleaseBuild;
+            var upload = CrashlyticsSettings.Current.uploadAndroidSymbols && CrashlyticsBuildCheck.ReleaseBuild;
             var text = File.ReadAllText(source).Replace("@APP_ID@", app)
                 .Replace("@UPLOAD_ENABLED@", upload ? "true" : "false");
             File.WriteAllText(script, text);
@@ -75,7 +75,10 @@ namespace RiseOn.Firebase.Crashlytics.Editor.Android {
             if (!File.ReadAllText(gradle).Contains(apply)) File.AppendAllText(gradle, "\n" + apply + "\n");
             var receipt = Path.Combine(root, "riseon-crashlytics-upload.txt");
             File.WriteAllText(receipt, upload ? "Android upload is wired; Gradle has not run it yet. Retry: gradlew :unityLibrary:" + TaskName : "Skipped: automatic symbols upload is disabled or this is a development build.");
-            CrashlyticsUploadState.instance.Track(receipt, "Waiting for Android symbol upload.");
+            var java = Path.Combine(AndroidExternalToolsSettings.jdkRootPath, "bin", Application.platform is RuntimePlatform.WindowsEditor ? "java.exe" : "java");
+            var launcher = Directory.GetFiles(Path.Combine(AndroidExternalToolsSettings.Gradle.path, "lib"), "gradle-launcher-*.jar").Single();
+            var args = "-classpath " + CrashlyticsUploadState.Quote(launcher) + " org.gradle.launcher.GradleMain -p " + CrashlyticsUploadState.Quote(root) + " :unityLibrary:" + TaskName + " --console=plain";
+            CrashlyticsUploadState.instance.Track(receipt, "Android", PlayerSettings.bundleVersion + " (" + PlayerSettings.Android.bundleVersionCode + ")", "Waiting for upload", java, args, root, Path.Combine(root, "riseon-crashlytics-upload.log"));
             if (upload) Debug.Log("Crashlytics: native collection defaults off. Release symbol task wired: gradlew :unityLibrary:" + TaskName);
         }
         internal static void SetCollectionOff(string path) {
@@ -97,9 +100,9 @@ namespace RiseOn.Firebase.Crashlytics.Editor.Android {
             if (report.summary.platform is not BuildTarget.Android) return;
             CrashlyticsAndroidSymbols.RestoreSymbols();
             if ((report.summary.options & BuildOptions.Development) != 0) return;
-            var result = CrashlyticsUploadState.instance.Result;
-            if (result.StartsWith("Upload incomplete:", StringComparison.Ordinal)) Debug.LogWarning("Crashlytics symbols: " + result);
-            else Debug.Log("Crashlytics symbols: " + result);
+            var result = CrashlyticsUploadState.instance.Status;
+            if (result.Failed) Debug.LogWarning("Crashlytics symbols: " + result.Title + ". " + result.Reason + " Log: " + result.LogPath);
+            else Debug.Log("Crashlytics symbols: " + result.Title);
         }
     }
 }

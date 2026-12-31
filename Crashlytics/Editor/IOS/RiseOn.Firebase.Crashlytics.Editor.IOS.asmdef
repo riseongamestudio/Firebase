@@ -1,11 +1,7 @@
 {
   "name": "RiseOn.Firebase.Crashlytics.Editor.IOS",
   "rootNamespace": "RiseOn.Firebase.Crashlytics.Editor.IOS",
-  "references": [
-    "RiseOn.Firebase.Crashlytics",
-    "RiseOn.Firebase.Crashlytics.Editor",
-    "Unity.Newtonsoft.Json"
-  ],
+  "references": [],
   "includePlatforms": [
     "Editor"
   ],

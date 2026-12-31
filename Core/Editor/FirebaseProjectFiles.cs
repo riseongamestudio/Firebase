@@ -13,7 +13,7 @@ using UnityEditor.Build;
 
 namespace RiseOn.Firebase.Editor {
     /// <summary>One platform's Firebase config file, as the Firebase Unity SDK finds it: anywhere under Assets.</summary>
-    internal sealed class FirebaseConfigFile {
+    public sealed class FirebaseConfigFile {
         /// <summary>Asset path, or null when the project has none.</summary>
         public string Path { get; }
 
@@ -40,7 +40,7 @@ namespace RiseOn.Firebase.Editor {
     }
 
     /// <summary>Reads google-services.json and GoogleService-Info.plist, which say which Firebase project the game uses.</summary>
-    internal static class FirebaseProjectFiles {
+    public static class FirebaseProjectFiles {
         public const string AndroidFileName = "google-services.json";
         public const string IOSFileName     = "GoogleService-Info.plist";
 
@@ -139,7 +139,7 @@ namespace RiseOn.Firebase.Editor {
             }
         }
 
-        internal static string VerifiedProjectId {
+        public static string VerifiedProjectId {
             get {
                 var hasAndroid = Android.Paths.Count > 0;
                 var hasIos = IOS.Paths.Count > 0;

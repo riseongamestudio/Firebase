@@ -18,6 +18,8 @@ def riseonUpload = tasks.register('riseonUploadCrashlyticsSymbols') {
             return "'" + value.toString().replace("'", "'\"'\"'") + "'"
         }
         def retry = (windows ? '& ' : '') + quote(javaCommand) + ' -classpath ' + quote(launcher) + ' org.gradle.launcher.GradleMain -p ' + quote(rootProject.projectDir) + ' :unityLibrary:riseonUploadCrashlyticsSymbols --console=plain'
+        def log = rootProject.file('riseon-crashlytics-upload.log')
+        log.text = "Retry: ${retry}\nStarted: ${java.time.Instant.now()}\n"
         try {
             if (providers.gradleProperty('riseonCrashlyticsDryRun').getOrElse('false').toBoolean()) {
                 receipt.text = "Dry run: upload task wired; nothing uploaded. Retry: ${retry}\n"
@@ -36,7 +38,9 @@ def riseonUpload = tasks.register('riseonUploadCrashlyticsSymbols') {
                 args common + ['-generateNativeSymbols', '-unstrippedLibrary', symbols.absolutePath]
                 ignoreExitValue = true
             }
+            log << "Command: ${javaCommand} ${(common + ['-generateNativeSymbols', '-unstrippedLibrary', symbols.absolutePath]).join(' ')}\n"
             def generated = generate.result.get().exitValue
+            log << generate.standardOutput.asText.get() + generate.standardError.asText.get()
             if (generated != 0) throw new GradleException("Symbol generation exited ${generated}: ${generate.standardOutput.asText.get()} ${generate.standardError.asText.get()}")
             if (providers.gradleProperty('riseonCrashlyticsGenerateOnly').getOrElse('false').toBoolean()) {
                 receipt.text = "Generated native symbols; upload explicitly skipped (riseonCrashlyticsGenerateOnly=true). Cache: ${cache}. Retry: ${retry}\n"
@@ -48,9 +52,12 @@ def riseonUpload = tasks.register('riseonUploadCrashlyticsSymbols') {
                 args common + ['-uploadNativeSymbols', '-googleAppId', '@APP_ID@']
                 ignoreExitValue = true
             }
+            log << "Command: ${javaCommand} ${(common + ['-uploadNativeSymbols', '-googleAppId', '@APP_ID@']).join(' ')}\n"
             def uploaded = upload.result.get().exitValue
+            log << upload.standardOutput.asText.get() + upload.standardError.asText.get()
             if (uploaded != 0) throw new GradleException("Symbol upload exited ${uploaded}: ${upload.standardOutput.asText.get()} ${upload.standardError.asText.get()}")
             receipt.text = "Uploaded Android release symbols at ${java.time.Instant.now()}. Retry: ${retry}\n"
+            log << receipt.text
             logger.lifecycle("Crashlytics: ${receipt.text}")
         } catch (Exception error) {
             def details = []
@@ -63,7 +70,8 @@ def riseonUpload = tasks.register('riseonUploadCrashlyticsSymbols') {
                 failure = failure.cause
             }
             receipt.text = "Upload incomplete: ${details.join('\nCaused by: ')}\nRetry: ${retry}\n"
-            logger.warn("Crashlytics: ${receipt.text}")
+            log << receipt.text
+            logger.lifecycle("Crashlytics: symbol upload failed. See ${log}. Retry from RiseOn Firebase Crashlytics settings.")
         }
     }
 }

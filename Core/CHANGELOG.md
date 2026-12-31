@@ -4,7 +4,7 @@ All significant changes to `com.riseon.firebase` follow [Keep a Changelog](https
 
 ## [10.0.2] - 2026-12-31
 
-- Share Firebase configuration diagnostics with the Crashlytics package and place the Firebase menu at RiseOn > Firebase > Core.
+- Expose Firebase configuration diagnostics for service pack editors and place the Firebase menu at RiseOn > Firebase > Core.
 
 ## [10.0.1] - 2026-12-25
 

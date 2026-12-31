@@ -4,7 +4,8 @@ All significant changes to `com.riseon.firebase.crashlytics` follow [Keep a Chan
 
 ## [1.0.0] - 2026-12-31
 
-- Add background Crashlytics startup after Firebase and Consent, with fatal uncaught C# exceptions by default.
-- Queue context calls in order, gate dispatch on consent and write native collection-off build defaults.
-- Add optional Ads callback logs and persistent last-ad keys, plus Debug crash commands.
-- Add native release symbol tasks without a Firebase login, temporary Android symbol settings with restoration after failed builds, Xcode script completion, settings and typed Core actions.
+- Start crash handlers in the background after Firebase, with fatal uncaught C# exceptions by default; games use Google's API directly.
+- Write collection-off native defaults and apply Consent results without resetting the remembered SDK value at startup.
+- Attach optional loaded-ad response IDs and network keys per format; add optional Debug test commands.
+- Upload Android release native symbols without account login; temporarily set and restore Unity symbol settings even after failed builds.
+- Show upload status, failure reasons, background retry and logs in settings and Core CLI actions. Google's plugin owns iOS symbol uploading.

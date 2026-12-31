@@ -3,7 +3,8 @@
   "rootNamespace": "RiseOn.Firebase.Crashlytics.Debug",
   "references": [
     "RiseOn.Firebase.Crashlytics",
-    "RiseOn.Debug.Tools"
+    "RiseOn.Debug.Tools",
+    "RiseOn.Bootstrap"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],

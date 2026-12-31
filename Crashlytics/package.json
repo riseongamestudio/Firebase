@@ -2,7 +2,7 @@
   "name": "com.riseon.firebase.crashlytics",
   "version": "1.0.0",
   "displayName": "RiseOn Firebase Crashlytics",
-  "description": "Consent-aware Crashlytics reports, ordered crash context and native release symbols for Android and iOS.",
+  "description": "Consent-controlled Crashlytics startup and automatic Android release native symbols.",
   "unity": "6000.7",
   "unityRelease": "0f1",
   "documentationUrl": "https://github.com/riseongamestudio/Firebase/blob/com.riseon.firebase.crashlytics/1.0.0/Crashlytics/README.md",

@@ -1,6 +1,6 @@
 # RiseOn Firebase Crashlytics
 
-Find where a released Android or iOS game crashed. Native crashes, Android ANRs and uncaught C# exceptions reach Firebase Crashlytics; release symbols upload automatically. Bootstrap starts reporting in the background after Firebase and Consent. There is no component or extra player dialog to add.
+Start Crashlytics after Firebase, apply the player's Consent choice, and upload Android release symbols automatically. Uncaught C# exceptions count as crashes by default. Google's plugin handles iOS symbols in Xcode.
 
 ## Contents
 
@@ -10,7 +10,6 @@ Find where a released Android or iOS game crashed. Native crashes, Android ANRs 
 - [Quick start](#quick-start)
 - [First report](#first-report)
 - [Consent and data](#consent-and-data)
-- [Failed symbol uploads](#failed-symbol-uploads)
 - [Settings and CLI](#settings-and-cli)
 - [Components](#components)
 - [Change log](#change-log)
@@ -18,23 +17,11 @@ Find where a released Android or iOS game crashed. Native crashes, Android ANRs 
 
 ## Requirements
 
-Use Unity 6000.7.0f1, Odin Inspector, Android or iOS, and the Firebase files already configured in your project. Consent must also be configured, including its platform AdMob app IDs and privacy policy URL. Firebase cannot provide those AdMob IDs.
-
-| Dependency | How to provide it | Purpose |
-|---|---|---|
-| RiseOn Firebase | Automatic UPM dependency | Firebase startup and configuration |
-| Google Firebase Crashlytics | Automatic UPM dependency | Native reports |
-| RiseOn Consent | Automatic UPM dependency | Collection permission |
-| RiseOn Bootstrap | Automatic UPM dependency | Background startup |
-| RiseOn Core | Automatic UPM dependency | Settings and CLI |
-| UniTask | Automatic UPM dependency | Asynchronous startup |
-| Newtonsoft JSON | Automatic UPM dependency | Build configuration parsing |
-| Odin Inspector | Import your licensed copy | Required Editor integration |
-| RiseOn Ads / Debug | Optional UPM packages | Ad logs / test commands |
+Unity 6000.7.0f1, licensed Odin Inspector, Android or iOS. Configure [Firebase](https://github.com/riseongamestudio/Firebase/blob/main/Core/README.md) and [Consent](https://github.com/riseongamestudio/Consent#readme) once in your project.
 
 ## Installation
 
-Add this dependency, keeping your existing packages and registries:
+Keep existing packages and registries:
 
 <!-- riseon:self-install -->
 ```json
@@ -50,67 +37,58 @@ Add this dependency, keeping your existing packages and registries:
 ```
 <!-- /riseon:self-install -->
 
-Git: `https://github.com/riseongamestudio/Firebase.git?path=/Crashlytics`. Local: `"com.riseon.firebase.crashlytics": "file:D:/path/to/Firebase/Crashlytics"`. Keep the registries for transitive dependencies. Firebase, Consent, Bootstrap, Core, UniTask and Newtonsoft JSON install automatically. Ads and Debug are optional; the package does not install them.
+Git: `https://github.com/riseongamestudio/Firebase.git?path=/Crashlytics`. Local: `"com.riseon.firebase.crashlytics": "file:D:/path/to/Firebase/Crashlytics"`. Dependencies install automatically; Ads and Debug remain optional. Check **Project Settings > RiseOn > Bootstrap** includes **Firebase Crashlytics**; its default runs in the background after Firebase.
 
 ## Overview
 
-Native crashes are reported on the next launch. Android ANRs require Android 11 or later. Uncaught C# exceptions count as fatal by default; the settings page can classify them as nonfatal instead. Caught exceptions are nonfatal and need an explicit API call. Editor previews send no native reports.
-
-With Ads installed, Displayed and Paid callbacks each add one log line and update `last_ad_format`, `last_ad_network`, `last_ad_placement` and `last_ad_mediation`. These record the latest callback and remain after the ad closes. Displayed has no network or mediation data and records `unknown`; Paid supplies those values.
+Reports include native crashes, uncaught C# exceptions and Android ANRs (Android 11+). Editor previews send no reports. With Ads installed, the latest loaded ad supplies `<format>_ad_response_id` and `<format>_ad_network` keys, for example `native_interstitial_ad_network`.
 
 ## Quick start
 
-```csharp
-using RiseOn.Firebase.Crashlytics;
+Log, keys and caught exceptions: use [Google's API](https://firebase.google.com/docs/crashlytics/unity/customize-crash-reports) after `await FirebaseCrashlyticsSdk.Boot.WhenReady()` succeeds:
 
-FirebaseCrashlyticsSdk.Log("Opened the level");
-FirebaseCrashlyticsSdk.SetKey("level", "12");
-FirebaseCrashlyticsSdk.SetUserId("opaque-game-account-id");
-try {
-    LoadLevel();
-} catch (System.Exception error) {
-    FirebaseCrashlyticsSdk.ReportException(error);
-}
+```csharp
+using Firebase.Crashlytics;
+
+Crashlytics.Log("Opened level");
+Crashlytics.SetCustomKey("level", "12");
+Crashlytics.SetUserId("opaque-game-account-id");
+try { LoadLevel(); }
+catch (System.Exception error) { Crashlytics.LogException(error); }
 ```
 
-Call on Unity's main thread. Calls before startup keep their order until reporting is allowed. Refusal or withdrawal discards pending calls. Logs and keys accompany reports; a log alone does not create an issue. An empty user id clears it. Avoid names, email addresses, tokens and other private data.
+Calling Google's API before Boot starts Firebase ahead of our dependency checks and can throw during initialization. Call from Unity's main thread. A log alone creates no issue; avoid private data in logs, keys and user IDs.
 
 ## First report
 
-1. Open **Project Settings > RiseOn > Firebase > Crashlytics**, check the Firebase configuration and click **Open Crashlytics console**.
-2. Build and install a player, then let Consent finish. Send a caught exception with `ReportException`, or use the optional Debug pack's **Throw a test exception** / **Crash the app** commands.
-3. After a native crash, reopen the game. On iOS, test without the Xcode debugger attached. Wait a few minutes and check the dashboard for a report with readable frames and no missing-symbol warning.
-
-An iOS export must still be built/archived in Xcode on macOS. A successful symbol upload does not itself prove that Google received a crash report. See [Google's first-report guide](https://firebase.google.com/docs/crashlytics/unity/get-started).
+1. Open **Project Settings > RiseOn > Firebase > Crashlytics** and **Open Crashlytics console**.
+2. Build a player, let Consent complete, then call `Crashlytics.LogException` or use Debug's test exception/native crash commands.
+3. Reopen after a native crash. Test iOS without the Xcode debugger attached. Allow a few minutes for [the first report](https://firebase.google.com/docs/crashlytics/unity/get-started) and check its frames are readable.
 
 ## Consent and data
 
-Native collection starts off. The pack uses Consent's device-storage permission: collection is allowed for a non-child player outside GDPR regions or after their consent in a GDPR region. Your notice must cover diagnostics. Managed calls stop immediately on withdrawal; Google's persisted native collection override takes effect on the next launch, and stored reports can be sent after re-enabling. See [Google's collection behavior](https://firebase.google.com/docs/crashlytics/unity/customize-crash-reports#enable_opt-in_reporting).
+The first launch starts collection off. Reporting is allowed for non-child players when GDPR does not apply or they consent, matching Firebase Analytics. Later launches preserve Google's remembered collection choice until Consent answers again; the pack never resets it at startup. Google's SDK retains reports locally while collection is off and can send them after enabling. See [Google's collection behavior](https://firebase.google.com/docs/crashlytics/unity/customize-crash-reports#enable_opt-in_reporting).
 
-Google receives crash stacks, device/app/OS metadata, installation identifiers and the logs, keys, user id and exceptions you supply. Symbols contain function names and source paths. Firebase Analytics is also a vendor dependency; this switch does not govern its separate collection. Complete your store disclosures using [Firebase privacy information](https://firebase.google.com/support/privacy).
-
-## Failed symbol uploads
-
-Release builds upload native symbols without a Firebase login. Android symbol settings change only for the build and are restored afterward, including failed builds. Development builds skip automatic upload.
-
-If an upload fails, the build continues and the Console gives its cause and exact retry command. Keep that generated build folder and symbols, restore the connection and run the printed command, or rebuild the release. Check the dashboard for missing symbols. Turning **Upload symbols** off can leave unreadable native frames.
+Google receives stacks, app/device/OS metadata, installation identifiers and supplied context. Symbols include function names and source paths. Cover diagnostics in your privacy notice and store disclosures; see [Firebase privacy information](https://firebase.google.com/support/privacy).
 
 ## Settings and CLI
 
-Open **Project Settings > RiseOn > Firebase > Crashlytics**. Core's action CLI offers the same operations:
+Two switches: count uncaught C# exceptions as crashes, and upload Android symbols. Android release builds temporarily select the required symbols and restore your settings afterward. If upload fails the build continues: restore connectivity, click **Retry upload**, and use **Open log** for details. Keep the generated build and symbols; otherwise **Build again to upload**. Development builds skip uploading. iOS uploads run in Xcode.
 
-| Page operation | Core action |
+| Page operation | Core CLI action |
 |---|---|
-| Read config, switches, last upload and console URL | `crashlytics.status` with `{}` |
-| Set fatal classification and symbol uploads | `crashlytics.settings.set` with `{"uncaughtExceptionsFatal":true,"uploadSymbols":true}` |
-| Move misplaced settings into Resources | `crashlytics.settings.move` with `{}` |
-| Open the dashboard | `crashlytics.console.open` with `{}` |
+| Config, automatic behavior, switches, last upload, dashboard URL | `crashlytics.status` |
+| Retry failed upload; batch mode waits | `crashlytics.symbols.retry` |
+| Open full command/output log | `crashlytics.symbols.log.open` |
+| Set both switches | `crashlytics.settings.set` with `{"uncaughtExceptionsFatal":true,"uploadAndroidSymbols":true}` |
+| Move misplaced settings to Resources | `crashlytics.settings.move` |
+| Open dashboard | `crashlytics.console.open` |
 
-Use Core's preview/apply flow for mutations. Defaults need no settings asset; edits save under `Assets/RiseOn/Resources`. Upload status is local to this machine.
+Empty inputs are `{}`. Use Core's preview/apply flow for mutations. Upload status is local to this developer and project.
 
 ## Components
 
-No runtime component is required.
+No component is required.
 
 ## Change log
 
