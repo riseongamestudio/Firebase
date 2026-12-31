@@ -1,0 +1,25 @@
+{
+  "name": "RiseOn.Firebase.Crashlytics.Editor.Android",
+  "rootNamespace": "RiseOn.Firebase.Crashlytics.Editor.Android",
+  "references": [
+    "RiseOn.Firebase.Crashlytics",
+    "RiseOn.Firebase.Crashlytics.Editor",
+    "RiseOn.Firebase.Editor",
+    "RiseOn.Core.Editor",
+    "Unity.Newtonsoft.Json"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [
+    "ODIN_INSPECTOR_4_1",
+    "UNITY_ANDROID"
+  ],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

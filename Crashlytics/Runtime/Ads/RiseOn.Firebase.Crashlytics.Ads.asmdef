@@ -1,0 +1,26 @@
+{
+  "name": "RiseOn.Firebase.Crashlytics.Ads",
+  "rootNamespace": "RiseOn.Firebase.Crashlytics.Ads",
+  "references": [
+    "RiseOn.Firebase.Crashlytics",
+    "RiseOn.Ads"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [
+    "ODIN_INSPECTOR_4_1",
+    "FIREBASE_CRASHLYTICS_SUPPORT_ADS"
+  ],
+  "versionDefines": [
+    {
+      "name": "com.riseon.ads",
+      "expression": "[13.0.0,14.0.0)",
+      "define": "FIREBASE_CRASHLYTICS_SUPPORT_ADS"
+    }
+  ],
+  "noEngineReferences": false
+}

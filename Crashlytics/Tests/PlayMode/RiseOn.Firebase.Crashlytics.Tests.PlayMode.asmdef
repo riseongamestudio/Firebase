@@ -1,0 +1,25 @@
+{
+  "name": "RiseOn.Firebase.Crashlytics.Tests.PlayMode",
+  "rootNamespace": "RiseOn.Firebase.Crashlytics.Tests.PlayMode",
+  "references": [
+    "RiseOn.Firebase.Crashlytics",
+    "RiseOn.Consent",
+    "RiseOn.Bootstrap",
+    "UniTask"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [
+    "ODIN_INSPECTOR_4_1",
+    "UNITY_INCLUDE_TESTS"
+  ],
+  "versionDefines": [],
+  "noEngineReferences": false,
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ]
+}

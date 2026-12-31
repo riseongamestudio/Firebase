@@ -1,0 +1,23 @@
+{
+  "name": "RiseOn.Firebase.Crashlytics.Editor.IOS",
+  "rootNamespace": "RiseOn.Firebase.Crashlytics.Editor.IOS",
+  "references": [
+    "RiseOn.Firebase.Crashlytics",
+    "RiseOn.Firebase.Crashlytics.Editor",
+    "Unity.Newtonsoft.Json"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [
+    "ODIN_INSPECTOR_4_1",
+    "UNITY_IOS"
+  ],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

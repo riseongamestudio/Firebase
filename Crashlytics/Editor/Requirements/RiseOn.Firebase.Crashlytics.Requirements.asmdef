@@ -1,0 +1,16 @@
+{
+  "name": "RiseOn.Firebase.Crashlytics.Requirements",
+  "rootNamespace": "RiseOn.Firebase.Crashlytics.Requirements",
+  "references": [],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": true
+}

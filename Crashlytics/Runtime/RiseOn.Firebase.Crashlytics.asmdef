@@ -1,0 +1,21 @@
+{
+  "name": "RiseOn.Firebase.Crashlytics",
+  "rootNamespace": "RiseOn.Firebase.Crashlytics",
+  "references": [
+    "RiseOn.Firebase",
+    "RiseOn.Consent",
+    "RiseOn.Bootstrap",
+    "UniTask"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [
+    "ODIN_INSPECTOR_4_1"
+  ],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

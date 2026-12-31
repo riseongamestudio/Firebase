@@ -1,0 +1,32 @@
+{
+  "name": "com.riseon.firebase.crashlytics",
+  "version": "1.0.0",
+  "displayName": "RiseOn Firebase Crashlytics",
+  "description": "Consent-aware Crashlytics reports, ordered crash context and native release symbols for Android and iOS.",
+  "unity": "6000.7",
+  "unityRelease": "0f1",
+  "documentationUrl": "https://github.com/riseongamestudio/Firebase/blob/com.riseon.firebase.crashlytics/1.0.0/Crashlytics/README.md",
+  "author": {
+    "name": "RiseOn"
+  },
+  "dependencies": {
+    "com.riseon.firebase": "10.0.2",
+    "com.google.firebase.crashlytics": "13.17.0",
+    "com.riseon.consent": "10.2.0",
+    "com.riseon.bootstrap": "10.1.2",
+    "com.riseon.core": "9.4.0",
+    "com.cysharp.unitask": "2.5.11",
+    "com.unity.nuget.newtonsoft-json": "3.2.2"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/riseongamestudio/Firebase.git",
+    "directory": "Crashlytics"
+  },
+  "keywords": [
+    "firebase",
+    "crashlytics",
+    "crash",
+    "symbols"
+  ]
+}

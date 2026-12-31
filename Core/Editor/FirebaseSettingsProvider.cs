@@ -27,7 +27,7 @@ namespace RiseOn.Firebase.Editor {
         private static string appCheckAdding;
 #endif
 
-        [MenuItem("RiseOn/Firebase", priority = 1000)]
+        [MenuItem("RiseOn/Firebase/Core", priority = 1000)]
         internal static void Open() {
             SettingsService.OpenProjectSettings(PagePath);
         }

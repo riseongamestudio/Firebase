@@ -1,0 +1,27 @@
+{
+  "name": "RiseOn.Firebase.Crashlytics.Debug",
+  "rootNamespace": "RiseOn.Firebase.Crashlytics.Debug",
+  "references": [
+    "RiseOn.Firebase.Crashlytics",
+    "RiseOn.Debug.Tools"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [
+    "ODIN_INSPECTOR_4_1",
+    "UNITY_EDITOR || DEBUG_TOOLS",
+    "FIREBASE_CRASHLYTICS_SUPPORT_DEBUG"
+  ],
+  "versionDefines": [
+    {
+      "name": "com.riseon.debug",
+      "expression": "[5.0.0,6.0.0)",
+      "define": "FIREBASE_CRASHLYTICS_SUPPORT_DEBUG"
+    }
+  ],
+  "noEngineReferences": false
+}

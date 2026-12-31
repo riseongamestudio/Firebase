@@ -2,6 +2,10 @@
 
 All significant changes to `com.riseon.firebase` follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [10.0.2] - 2026-12-31
+
+- Share Firebase configuration diagnostics with the Crashlytics package and place the Firebase menu at RiseOn > Firebase > Core.
+
 ## [10.0.1] - 2026-12-25
 
 - The popup for a failed start, when chosen in the step's settings, has its own words instead of a general message.

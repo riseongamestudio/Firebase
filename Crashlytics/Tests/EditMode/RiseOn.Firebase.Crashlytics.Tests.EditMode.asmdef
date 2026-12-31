@@ -1,0 +1,28 @@
+{
+  "name": "RiseOn.Firebase.Crashlytics.Tests.EditMode",
+  "rootNamespace": "RiseOn.Firebase.Crashlytics.Tests.EditMode",
+  "references": [
+    "RiseOn.Firebase.Crashlytics",
+    "RiseOn.Firebase.Crashlytics.Editor",
+    "RiseOn.Consent",
+    "RiseOn.Bootstrap",
+    "UniTask"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [
+    "ODIN_INSPECTOR_4_1",
+    "UNITY_INCLUDE_TESTS"
+  ],
+  "versionDefines": [],
+  "noEngineReferences": false,
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ]
+}

@@ -1,0 +1,78 @@
+// Google's Firebase CLI uses this same public buildtools JAR without an OAuth login.
+// https://github.com/firebase/firebase-tools/blob/master/src/commands/crashlytics-symbols-upload.ts
+configurations { riseonCrashlyticsBuildtools { canBeConsumed = false } }
+dependencies { riseonCrashlyticsBuildtools('com.google.firebase:firebase-crashlytics-buildtools:3.0.3') { transitive = false } }
+
+def riseonUpload = tasks.register('riseonUploadCrashlyticsSymbols') {
+    group = 'reporting'
+    description = 'Generate and upload release native symbols to Firebase Crashlytics (no login).'
+    notCompatibleWithConfigurationCache('Reads the exact Unity release symbols and writes an external upload receipt.')
+    mustRunAfter tasks.matching { it.name == 'assembleRelease' || it.name == 'bundleRelease' }
+    doLast {
+        def receipt = rootProject.file('riseon-crashlytics-upload.txt')
+        def windows = System.getProperty('os.name').toLowerCase().contains('windows')
+        def javaCommand = new File(System.getProperty('java.home'), windows ? 'bin/java.exe' : 'bin/java').absolutePath
+        def launcher = new File(gradle.gradleHomeDir, "lib/gradle-launcher-${gradle.gradleVersion}.jar").absolutePath
+        def quote = { value ->
+            if (windows) return '"' + value.toString().replace('`', '``').replace('"', '`"').replace('$', '`$') + '"'
+            return "'" + value.toString().replace("'", "'\"'\"'") + "'"
+        }
+        def retry = (windows ? '& ' : '') + quote(javaCommand) + ' -classpath ' + quote(launcher) + ' org.gradle.launcher.GradleMain -p ' + quote(rootProject.projectDir) + ' :unityLibrary:riseonUploadCrashlyticsSymbols --console=plain'
+        try {
+            if (providers.gradleProperty('riseonCrashlyticsDryRun').getOrElse('false').toBoolean()) {
+                receipt.text = "Dry run: upload task wired; nothing uploaded. Retry: ${retry}\n"
+                logger.lifecycle("Crashlytics: ${receipt.text}")
+                return
+            }
+            def symbols = project.file('symbols')
+            if (!symbols.exists() || fileTree(symbols).matching { include '**/*.so', '**/*.sym', '**/*.dbg' }.isEmpty()) {
+                throw new GradleException("No Unity native symbols under ${symbols}; enable Debugging symbols and ZIP output in Unity, rebuild this release, then retry.")
+            }
+            def jar = configurations.riseonCrashlyticsBuildtools.singleFile
+            def cache = rootProject.file('.riseon-crashlytics-symbols')
+            def common = ['-jar', jar.absolutePath, '-symbolGenerator', 'breakpad', '-symbolFileCacheDir', cache.absolutePath, '-verbose']
+            def generate = providers.exec {
+                executable javaCommand
+                args common + ['-generateNativeSymbols', '-unstrippedLibrary', symbols.absolutePath]
+                ignoreExitValue = true
+            }
+            def generated = generate.result.get().exitValue
+            if (generated != 0) throw new GradleException("Symbol generation exited ${generated}: ${generate.standardOutput.asText.get()} ${generate.standardError.asText.get()}")
+            if (providers.gradleProperty('riseonCrashlyticsGenerateOnly').getOrElse('false').toBoolean()) {
+                receipt.text = "Generated native symbols; upload explicitly skipped (riseonCrashlyticsGenerateOnly=true). Cache: ${cache}. Retry: ${retry}\n"
+                logger.lifecycle("Crashlytics: ${receipt.text}")
+                return
+            }
+            def upload = providers.exec {
+                executable javaCommand
+                args common + ['-uploadNativeSymbols', '-googleAppId', '@APP_ID@']
+                ignoreExitValue = true
+            }
+            def uploaded = upload.result.get().exitValue
+            if (uploaded != 0) throw new GradleException("Symbol upload exited ${uploaded}: ${upload.standardOutput.asText.get()} ${upload.standardError.asText.get()}")
+            receipt.text = "Uploaded Android release symbols at ${java.time.Instant.now()}. Retry: ${retry}\n"
+            logger.lifecycle("Crashlytics: ${receipt.text}")
+        } catch (Exception error) {
+            def details = []
+            def failure = error
+            def depth = 0
+            while (failure != null && depth++ < 8) {
+                def message = failure.message ?: failure.class.simpleName
+                if (!details.contains(message)) details.add(message)
+                if (failure.cause == failure) break
+                failure = failure.cause
+            }
+            receipt.text = "Upload incomplete: ${details.join('\nCaused by: ')}\nRetry: ${retry}\n"
+            logger.warn("Crashlytics: ${receipt.text}")
+        }
+    }
+}
+if (@UPLOAD_ENABLED@) {
+    gradle.projectsEvaluated {
+        def releases = rootProject.allprojects.collectMany { candidate ->
+            candidate.tasks.matching { it.name == 'assembleRelease' || it.name == 'bundleRelease' }.toList()
+        }
+        riseonUpload.configure { mustRunAfter releases }
+        releases.each { task -> task.finalizedBy(riseonUpload) }
+    }
+}
