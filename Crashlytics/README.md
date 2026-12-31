@@ -67,13 +67,15 @@ Calling Google's API before Boot starts Firebase ahead of our dependency checks 
 
 ## Consent and data
 
-The first launch starts collection off. Reporting is allowed for non-child players when GDPR does not apply or they consent, matching Firebase Analytics. Later launches preserve Google's remembered collection choice until Consent answers again; the pack never resets it at startup. Google's SDK retains reports locally while collection is off and can send them after enabling. See [Google's collection behavior](https://firebase.google.com/docs/crashlytics/unity/customize-crash-reports#enable_opt-in_reporting).
+The first launch starts collection off. Reporting is allowed for non-child players when GDPR does not apply or they consent, matching Firebase Analytics. Later launches preserve Google's remembered collection choice until Consent answers again; the pack never resets it at startup. Google's SDK can keep native crash reports locally while collection is off and send them after enabling; on Android it discards C# exceptions that happen while collection is off. See [Google's collection behavior](https://firebase.google.com/docs/crashlytics/unity/customize-crash-reports#enable_opt-in_reporting).
 
 Google receives stacks, app/device/OS metadata, installation identifiers and supplied context. Symbols include function names and source paths. Cover diagnostics in your privacy notice and store disclosures; see [Firebase privacy information](https://firebase.google.com/support/privacy).
 
 ## Settings and CLI
 
 Two switches: count uncaught C# exceptions as crashes, and upload Android symbols. Android release builds temporarily select the required symbols and restore your settings afterward. If upload fails the build continues: restore connectivity, click **Retry upload**, and use **Open log** for details. Keep the generated build and symbols; otherwise **Build again to upload**. Development builds skip uploading. iOS uploads run in Xcode.
+
+For a Firebase app that has never sent a report, run a test build and send one crash first. In our device tests on both platforms, symbols uploaded before the app's first report were not applied; symbols uploaded after it were readable within a few minutes. If that happens, build again.
 
 | Page operation | Core CLI action |
 |---|---|
