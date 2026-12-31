@@ -20,6 +20,18 @@ Find where a released Android or iOS game crashed. Native crashes, Android ANRs 
 
 Use Unity 6000.7.0f1, Odin Inspector, Android or iOS, and the Firebase files already configured in your project. Consent must also be configured, including its platform AdMob app IDs and privacy policy URL. Firebase cannot provide those AdMob IDs.
 
+| Dependency | How to provide it | Purpose |
+|---|---|---|
+| RiseOn Firebase | Automatic UPM dependency | Firebase startup and configuration |
+| Google Firebase Crashlytics | Automatic UPM dependency | Native reports |
+| RiseOn Consent | Automatic UPM dependency | Collection permission |
+| RiseOn Bootstrap | Automatic UPM dependency | Background startup |
+| RiseOn Core | Automatic UPM dependency | Settings and CLI |
+| UniTask | Automatic UPM dependency | Asynchronous startup |
+| Newtonsoft JSON | Automatic UPM dependency | Build configuration parsing |
+| Odin Inspector | Import your licensed copy | Required Editor integration |
+| RiseOn Ads / Debug | Optional UPM packages | Ad logs / test commands |
+
 ## Installation
 
 Add this dependency, keeping your existing packages and registries:
@@ -81,7 +93,7 @@ Google receives crash stacks, device/app/OS metadata, installation identifiers a
 
 Release builds upload native symbols without a Firebase login. Android symbol settings change only for the build and are restored afterward, including failed builds. Development builds skip automatic upload.
 
-If an upload fails, the build continues and the Console gives its cause and exact retry command. Keep that generated build folder and symbols, restore the connection and run the printed command, or rebuild the release. Check the dashboard for missing symbols. Turning **Upload release symbols** off can leave unreadable native frames.
+If an upload fails, the build continues and the Console gives its cause and exact retry command. Keep that generated build folder and symbols, restore the connection and run the printed command, or rebuild the release. Check the dashboard for missing symbols. Turning **Upload symbols** off can leave unreadable native frames.
 
 ## Settings and CLI
 

@@ -15,7 +15,7 @@ Publishers follow the [release process](https://github.com/riseongamestudio/upm/
 
 ## Crashlytics symbol verification
 
-Android release preprocessing temporarily selects Full symbols and ZIP output before Unity generates its native build. Postprocessing restores the previous machine-local values; an Editor delay callback also restores them when a failed build skips postprocessing. Verify this by starting with symbols disabled, checking the generated ELF debug sections and ZIP, and checking both values again after success and failure.
+Android release preprocessing temporarily selects Full symbols and ZIP output before Unity generates its native build. Postprocessing restores the previous machine-local values; an Editor delay callback also restores them when a failed build skips postprocessing, and the quit callback covers immediate batch Editor shutdown. Verify this by starting with symbols disabled, checking the generated ELF debug sections and ZIP, and checking both values again after success and failure.
 
 The generated Gradle task uses Google's public buildtools JAR and the app ID from google-services data, following the [Firebase CLI source](https://github.com/firebase/firebase-tools/blob/master/src/commands/crashlytics-symbols-upload.ts) without account login. For fixtures only, `-PriseonCrashlyticsDryRun=true` checks wiring without generation/upload; `-PriseonCrashlyticsGenerateOnly=true` generates without upload. Receipts distinguish these outcomes. Normal builds use neither flag.
 

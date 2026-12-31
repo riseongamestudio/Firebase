@@ -69,8 +69,8 @@ namespace RiseOn.Firebase.Crashlytics.Editor {
             var settings = SettingsAssetUtility.Find<CrashlyticsSettings>(CrashlyticsSettings.ResourceName);
             using (new Section("Crash reports", "Native collection defaults off. Consent enables reporting; withdrawing it disables managed calls immediately and native automatic collection on the next launch.")) {
                 EditorGUI.BeginChangeCheck();
-                var fatal = EditorGUILayout.Toggle(new GUIContent("Uncaught exceptions are fatal", "Native crashes are always fatal; caught exceptions are always nonfatal."), !settings || settings.uncaughtExceptionsFatal);
-                var upload = EditorGUILayout.Toggle(new GUIContent("Upload release symbols", "Android buildtools and Xcode upload symbols without an account login. Failed uploads warn and can be retried."), !settings || settings.uploadSymbols);
+                var fatal = Toggle("Uncaught exceptions fatal", "Classify uncaught C# exceptions as fatal. Native crashes are always fatal; caught exceptions are always nonfatal.", !settings || settings.uncaughtExceptionsFatal);
+                var upload = Toggle("Upload symbols", "Upload release symbols without an account login. Failed uploads warn and can be retried.", !settings || settings.uploadSymbols);
                 if (EditorGUI.EndChangeCheck()) {
                     settings = SettingsAssetUtility.LoadOrCreate<CrashlyticsSettings>(CrashlyticsSettings.ResourceName);
                     Undo.RecordObject(settings, "Set Crashlytics settings");
@@ -82,11 +82,17 @@ namespace RiseOn.Firebase.Crashlytics.Editor {
             using (new Section("Symbols", "The result is local to this developer and project. Xcode runs after Unity's iOS export.")) {
                 var result = CrashlyticsUploadState.instance.Result;
                 var content = new GUIContent(result);
-                var height = EditorStyles.wordWrappedLabel.CalcHeight(content, Mathf.Max(120, EditorGUIUtility.currentViewWidth - 64));
-                var rect = EditorGUILayout.GetControlRect(false, Mathf.Max(EditorGUIUtility.singleLineHeight, height));
+                var rect = GUILayoutUtility.GetRect(content, EditorStyles.wordWrappedLabel, GUILayout.ExpandWidth(true));
                 EditorGUI.SelectableLabel(rect, result, EditorStyles.wordWrappedLabel);
             }
             if (settings) DeferredSave.Request(settings);
+
+            static bool Toggle(string label, string tooltip, bool value) {
+                var rect = EditorGUILayout.GetControlRect();
+                var labelWidth = Mathf.Min(EditorGUIUtility.labelWidth, rect.width - 18);
+                GUI.Label(new Rect(rect.x, rect.y, labelWidth - Section.LabelGap, rect.height), new GUIContent(label, tooltip), Section.CutLabel);
+                return EditorGUI.Toggle(new Rect(rect.x + labelWidth, rect.y, rect.width - labelWidth, rect.height), value);
+            }
         }
     }
     [Serializable]

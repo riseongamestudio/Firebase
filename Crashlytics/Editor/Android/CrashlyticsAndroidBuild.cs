@@ -20,6 +20,8 @@ namespace RiseOn.Firebase.Crashlytics.Editor.Android {
 
         [InitializeOnLoadMethod]
         private static void Register() {
+            EditorApplication.quitting -= RestoreSymbols;
+            EditorApplication.quitting += RestoreSymbols;
             if (SessionState.GetBool(RestoreKey, false)) ScheduleRestore();
         }
         public void OnPreprocessBuild(BuildReport report) {
@@ -74,7 +76,7 @@ namespace RiseOn.Firebase.Crashlytics.Editor.Android {
             var receipt = Path.Combine(root, "riseon-crashlytics-upload.txt");
             File.WriteAllText(receipt, upload ? "Android upload is wired; Gradle has not run it yet. Retry: gradlew :unityLibrary:" + TaskName : "Skipped: automatic symbols upload is disabled or this is a development build.");
             CrashlyticsUploadState.instance.Track(receipt, "Waiting for Android symbol upload.");
-            Debug.Log("Crashlytics: native collection defaults off. Release symbol task wired: gradlew :unityLibrary:" + TaskName);
+            if (upload) Debug.Log("Crashlytics: native collection defaults off. Release symbol task wired: gradlew :unityLibrary:" + TaskName);
         }
         internal static void SetCollectionOff(string path) {
             var document = XDocument.Load(path);
