@@ -2,6 +2,10 @@
 
 All significant changes to `com.riseon.firebase.crashlytics` follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.0.1] - 2027-01-01
+
+- Player builds keep the bridge to RiseOn Ads. Nothing refers to its assembly, so the build stripped it and crash reports carried no ad network and ad response ID.
+
 ## [1.0.0] - 2026-12-31
 
 - Start crash handlers in the background after Firebase, with fatal uncaught C# exceptions by default; games use Google's API directly.

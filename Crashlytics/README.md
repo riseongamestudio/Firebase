@@ -31,7 +31,7 @@ Keep existing packages and registries:
     { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.google", "com.cysharp", "com.annulusgames"] }
   ],
   "dependencies": {
-    "com.riseon.firebase.crashlytics": "1.0.0"
+    "com.riseon.firebase.crashlytics": "1.0.1"
   }
 }
 ```
