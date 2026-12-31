@@ -2,9 +2,10 @@
 
 All significant changes to `com.riseon.firebase` follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
-## [10.0.2] - 2026-12-31
+## [10.0.3] - 2026-12-31
 
 - Expose Firebase configuration diagnostics for service pack editors and place the Firebase menu at RiseOn > Firebase > Core.
+- Version 10.0.2 was tagged but never published.
 
 ## [10.0.1] - 2026-12-25
 

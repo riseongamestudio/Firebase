@@ -10,7 +10,7 @@
     "name": "RiseOn"
   },
   "dependencies": {
-    "com.riseon.firebase": "10.0.2",
+    "com.riseon.firebase": "10.0.3",
     "com.google.firebase.crashlytics": "13.17.0",
     "com.riseon.consent": "10.2.0",
     "com.riseon.bootstrap": "10.1.2",
