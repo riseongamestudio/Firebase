@@ -67,16 +67,11 @@ namespace RiseOn.Firebase.Crashlytics.Editor {
                 consoleUrl = ConsoleUrl
             }) };
         }
-        private static bool AdsSupported {
-            get {
 #if FIREBASE_CRASHLYTICS_SUPPORT_ADS
-                return true;
+        private static bool AdsSupported => true;
+#else
+        private static bool AdsSupported => false;
 #endif
-#pragma warning disable CS0162
-                return false;
-#pragma warning restore CS0162
-            }
-        }
         private static void OpenUploadLog() {
             UnityEditorInternal.InternalEditorUtility.OpenFileAtLineExternal(CrashlyticsUploadState.instance.Status.LogPath, 1);
         }
