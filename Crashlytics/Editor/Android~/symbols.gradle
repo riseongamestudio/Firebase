@@ -26,7 +26,7 @@ def riseonUpload = tasks.register('riseonUploadCrashlyticsSymbols') {
             }
             def symbols = project.file('symbols')
             if (!symbols.exists() || fileTree(symbols).matching { include '**/*.so', '**/*.sym', '**/*.dbg' }.isEmpty()) {
-                throw new GradleException("No Unity native symbols under ${symbols}; enable Debugging symbols and ZIP output in Unity, rebuild this release, then retry.")
+                throw new GradleException("No Unity native symbols under ${symbols}; rebuild this release in Unity so Crashlytics can regenerate its temporary Debugging symbols, then retry.")
             }
             def jar = configurations.riseonCrashlyticsBuildtools.singleFile
             def cache = rootProject.file('.riseon-crashlytics-symbols')

@@ -4,7 +4,6 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using Newtonsoft.Json.Linq;
-using RiseOn.Core.Editor;
 using Unity.Android.Types;
 using UnityEditor;
 using UnityEditor.Android;
@@ -13,26 +12,47 @@ using UnityEditor.Build.Reporting;
 using UnityEngine;
 
 namespace RiseOn.Firebase.Crashlytics.Editor.Android {
-    internal sealed class CrashlyticsAndroidBuild : IPreprocessBuildWithReport, IPostGenerateGradleAndroidProject, IPostprocessBuildWithReport {
-        internal const string TaskName = "riseonUploadCrashlyticsSymbols";
-        public int callbackOrder => int.MaxValue - 10;
+    internal sealed class CrashlyticsAndroidSymbols : IPreprocessBuildWithReport {
+        private const string RestoreKey = "RiseOn.Crashlytics.AndroidSymbols.Restore";
+        private const string LevelKey = "RiseOn.Crashlytics.AndroidSymbols.Level";
+        private const string FormatKey = "RiseOn.Crashlytics.AndroidSymbols.Format";
+        public int callbackOrder => int.MinValue;
+
         [InitializeOnLoadMethod]
         private static void Register() {
-            CrashlyticsEditor.SymbolIssue = () => CrashlyticsSettings.Current.uploadSymbols && NeedsSymbols
-                ? new IssueDescriptor("crashlytics/android-symbols", "android-symbols", IssueSeverity.Error, true, "Android", "Release symbol upload needs Debug Symbols = Debugging and ZIP output.", fixes: new[] { new IssueFix("crashlytics.symbols.fix", IssueFixKind.Mutation, "{}") }) : null;
-            ProviderRegistry.Register<EmptyActionInput>(new ActionDescriptor { id = "crashlytics.symbols.fix", kind = ActionKind.Mutation, requiresRequestId = true, description = "Set Unity Android Debugging symbols and ZIP output", sideEffects = "Updates this project's Android symbol build settings" },
-                _ => EditorApplication.isPlayingOrWillChangePlaymode ? "Change symbol settings outside Play mode." : null,
-                _ => { IssueService.RequireMutation(); FixSymbols(); return new ActionResult { status = "applied", changed = true }; });
-        }
-        internal static bool NeedsSymbols => UserBuildSettings.DebugSymbols.level != DebugSymbolLevel.Full || (UserBuildSettings.DebugSymbols.format & DebugSymbolFormat.Zip) == 0;
-        internal static void FixSymbols() {
-            UserBuildSettings.DebugSymbols.level = DebugSymbolLevel.Full;
-            UserBuildSettings.DebugSymbols.format |= DebugSymbolFormat.Zip;
+            if (SessionState.GetBool(RestoreKey, false)) ScheduleRestore();
         }
         public void OnPreprocessBuild(BuildReport report) {
             if (report.summary.platform is not BuildTarget.Android || (report.summary.options & BuildOptions.Development) != 0 || !CrashlyticsSettings.Current.uploadSymbols) return;
-            if (NeedsSymbols) throw new BuildFailedException("Crashlytics release symbols need Debug Symbols = Debugging and ZIP output. Click Fix beside the Android symbols issue in Project Settings > RiseOn > Firebase > Crashlytics, or run crashlytics.symbols.fix through Core actions.");
+            SessionState.SetInt(LevelKey, (int)UserBuildSettings.DebugSymbols.level);
+            SessionState.SetInt(FormatKey, (int)UserBuildSettings.DebugSymbols.format);
+            SessionState.SetBool(RestoreKey, true);
+            ScheduleRestore();
+            UserBuildSettings.DebugSymbols.level = DebugSymbolLevel.Full;
+            UserBuildSettings.DebugSymbols.format |= DebugSymbolFormat.Zip;
         }
+        private static void ScheduleRestore() {
+            EditorApplication.delayCall -= RestoreAfterBuild;
+            EditorApplication.delayCall += RestoreAfterBuild;
+        }
+        private static void RestoreAfterBuild() {
+            // Failed builds skip OnPostprocessBuild; delayCall runs once the synchronous build unwinds.
+            if (BuildPipeline.isBuildingPlayer) { ScheduleRestore(); return; }
+            RestoreSymbols();
+        }
+        internal static void RestoreSymbols() {
+            if (!SessionState.GetBool(RestoreKey, false)) return;
+            UserBuildSettings.DebugSymbols.level = (DebugSymbolLevel)SessionState.GetInt(LevelKey, 0);
+            UserBuildSettings.DebugSymbols.format = (DebugSymbolFormat)SessionState.GetInt(FormatKey, 0);
+            SessionState.EraseBool(RestoreKey);
+            SessionState.EraseInt(LevelKey);
+            SessionState.EraseInt(FormatKey);
+            EditorApplication.delayCall -= RestoreAfterBuild;
+        }
+    }
+    internal sealed class CrashlyticsAndroidBuild : IPostGenerateGradleAndroidProject, IPostprocessBuildWithReport {
+        internal const string TaskName = "riseonUploadCrashlyticsSymbols";
+        public int callbackOrder => int.MaxValue - 10;
         public void OnPostGenerateGradleAndroidProject(string path) {
             var root = Directory.GetParent(path).FullName;
             var manifest = Path.Combine(root, "launcher/src/main/AndroidManifest.xml");
@@ -73,9 +93,11 @@ namespace RiseOn.Firebase.Crashlytics.Editor.Android {
         }
         public void OnPostprocessBuild(BuildReport report) {
             if (report.summary.platform is not BuildTarget.Android) return;
+            CrashlyticsAndroidSymbols.RestoreSymbols();
+            if ((report.summary.options & BuildOptions.Development) != 0) return;
             var result = CrashlyticsUploadState.instance.Result;
-            if (result.StartsWith("Uploaded", StringComparison.Ordinal)) Debug.Log("Crashlytics symbols: " + result);
-            else Debug.LogWarning("Crashlytics symbols: " + result);
+            if (result.StartsWith("Upload incomplete:", StringComparison.Ordinal)) Debug.LogWarning("Crashlytics symbols: " + result);
+            else Debug.Log("Crashlytics symbols: " + result);
         }
     }
 }

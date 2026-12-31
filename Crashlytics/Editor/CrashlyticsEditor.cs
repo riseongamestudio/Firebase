@@ -12,7 +12,6 @@ namespace RiseOn.Firebase.Crashlytics.Editor {
     [InitializeOnLoad]
     internal static class CrashlyticsEditor {
         internal const string Page = "Project/RiseOn/Firebase/Crashlytics";
-        internal static Func<IssueDescriptor> SymbolIssue;
         static CrashlyticsEditor() {
             Revision.RegisterContext("crashlytics.settings", () => JsonUtility.ToJson(SettingsAssetUtility.Find<CrashlyticsSettings>(CrashlyticsSettings.ResourceName)));
             ProviderRegistry.Register(new CrashlyticsIssues());
@@ -64,7 +63,7 @@ namespace RiseOn.Firebase.Crashlytics.Editor {
             using (new Section("Firebase", "Uses the Firebase configuration already in this project.")) {
                 EditorGUILayout.LabelField("Android", Firebase.Editor.FirebaseProjectFiles.Problems(BuildTarget.Android).Any() ? "Needs configuration" : "Configured");
                 EditorGUILayout.LabelField("iOS", Firebase.Editor.FirebaseProjectFiles.Problems(BuildTarget.iOS).Any() ? "Needs configuration" : "Configured");
-                if (GUILayout.Button("Open Firebase settings")) SettingsService.OpenProjectSettings("Project/RiseOn/Firebase");
+                if (GUILayout.Button("Open Firebase settings")) SettingsService.OpenProjectSettings("Project/RiseOn/Firebase/Core");
                 if (GUILayout.Button("Open Crashlytics console")) Application.OpenURL(ConsoleUrl);
             }
             var settings = SettingsAssetUtility.Find<CrashlyticsSettings>(CrashlyticsSettings.ResourceName);
@@ -81,16 +80,11 @@ namespace RiseOn.Firebase.Crashlytics.Editor {
                 }
             }
             using (new Section("Symbols", "The result is local to this developer and project. Xcode runs after Unity's iOS export.")) {
-                EditorGUILayout.SelectableLabel(CrashlyticsUploadState.instance.Result, EditorStyles.wordWrappedLabel, GUILayout.MinHeight(54));
-            }
-            using (new Section("Ad context", "When Ads is installed, impression callbacks add format, network, placement and mediation SDK keys automatically.")) {
-                var ads = UnityEditor.PackageManager.PackageInfo.FindForPackageName("com.riseon.ads");
-                var row = new PackageRow("Ads", ads?.version, "13.2.2", ads == null ? () => { _ = IssueService.RunFromEditorAsync("core.pack.change", "{\"add\":[\"com.riseon.ads@13.2.2\"]}"); } : null, null,
-                    tooltip: "Optional integration; supports com.riseon.ads 13.x. Install is also available through core.pack.change.");
-                var rect = EditorGUILayout.GetControlRect();
-                EditorGUI.LabelField(rect, "Ads integration");
-                rect.xMin += EditorGUIUtility.labelWidth;
-                PackageRow.Draw(rect, row);
+                var result = CrashlyticsUploadState.instance.Result;
+                var content = new GUIContent(result);
+                var height = EditorStyles.wordWrappedLabel.CalcHeight(content, Mathf.Max(120, EditorGUIUtility.currentViewWidth - 64));
+                var rect = EditorGUILayout.GetControlRect(false, Mathf.Max(EditorGUIUtility.singleLineHeight, height));
+                EditorGUI.SelectableLabel(rect, result, EditorStyles.wordWrappedLabel);
             }
             if (settings) DeferredSave.Request(settings);
         }
@@ -114,12 +108,8 @@ namespace RiseOn.Firebase.Crashlytics.Editor {
             var targets = context.Target is BuildTarget.NoTarget ? new[] { BuildTarget.Android, BuildTarget.iOS } : new[] { context.Target };
             foreach (var target in targets) {
                 if (Firebase.Editor.FirebaseProjectFiles.Problems(target).Any())
-                    yield return new IssueDescriptor("crashlytics/firebase/" + target, "firebase-config", IssueSeverity.Error, true, target.ToString(), "Firebase configuration needs attention. Open Project Settings > RiseOn > Firebase.", new IssueEditLocator("config", "", "Project/RiseOn/Firebase"));
+                    yield return new IssueDescriptor("crashlytics/firebase/" + target, "firebase-config", IssueSeverity.Error, true, target.ToString(), "Firebase configuration needs attention. Open Project Settings > RiseOn > Firebase > Core.", new IssueEditLocator("config", "", "Project/RiseOn/Firebase/Core"));
             }
-            if (context.Target is BuildTarget.Android or BuildTarget.NoTarget && CrashlyticsEditor.SymbolIssue?.Invoke() is { } symbols) yield return symbols;
-            var ads = UnityEditor.PackageManager.PackageInfo.FindForPackageName("com.riseon.ads");
-            if (ads != null && !ads.version.StartsWith("13.", StringComparison.Ordinal))
-                yield return new IssueDescriptor("crashlytics/ads-version", "ads-version", IssueSeverity.Warning, false, "all", "Crashlytics ad context supports Ads 13.x. The installed major disables this optional integration.");
         }
     }
     internal sealed class CrashlyticsBuildCheck : IPreprocessBuildWithReport {
